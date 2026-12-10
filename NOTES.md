@@ -129,3 +129,30 @@ Both lines are built as normal anchored lines. If their slopes differ by less th
 | 68 | Remaining unexplained sloped lines after de-averaging | 26/1061 = 2.5% (no pattern 12, wedges/triangles 14) |
 | 69 | Strength refit on original lines, cross-set (research/refit_orig.py) | fit set 1 -> test set 2 R^2 0.558; fit set 2 -> test set 1 R^2 0.588. Pooled: log S = 10.709 - 2.519 n + 0.609 sum log(d_k) + 0.342 sum log(1+e_k) - 0.650 log L - 1.333 abs(slope) |
 | 70 | Selection (exp. 44 rule) scored against original geometry | set 1 43.1% (drawn 43.7%), set 2 35.5% (drawn 34.1%): no change |
+
+## Session 4: third collection /src/finviz_samples/new_2026-12-10b (299 new tickers, 282 windows with patterns; 20 repeats _t2 ~3 h after the b-files)
+
+| # | Experiment | Result |
+|---|---|---|
+| 71 | validate.py extended (channel averaging, original-line bounces, pooled strength coefficients; skips _b/_t files) on all three sets, rules frozen | see table below |
+| 72 | Three same-day snapshots (t0 morning, t1, t2 = t1 + ~3 h), 187 identical-geometry, same-bounce line pairs (research/explore_t2.py) | only bar 199 changes; strength log-ratio std 0.109; best correlations: change in abs(close gap) -0.26, change in log today's volume +0.20 |
+| 73 | F between t1 and t2: open/high/low identical, close +0.005 (~0.2 px), volume x1.9 (explore_t2b.py) | strengths still move -2.3% to +3.4%; kind 1 level and the horizontal support change by the SAME ratio 0.97959 -> a common multiplicative factor for horizontals |
+| 74 | Window-level quantity matching the kind 1 ratio (sum/mean/last volume, last close, std, ATR, VWAP) (explore_t2c.py) | none: kind 1 falls as today's volume rises in 6/7 tickers but with inconsistent exponent (-0.01 to -0.06). Today's-bar effect stays unexplained; likely uses data not in the response |
+| 75 | Shape kinds 12-17 strength (explore_shapes.py) | small integer grade 1-3 (not a score, not bounces). Grade rises with base-line strength (median 447 / 923 / 1280 for grade 1 / 2 / 3) |
+| 76 | Kinds 12-15 vs horizontal kind 2/3 lines (explore_shapes2.py) | 55/55 copy the geometry of a horizontal line: double top 12 / double bottom 13 = horizontal resistance / support with 2 bounces (33/33); multiple top 14 / bottom 15 = 3+ bounces (20/22). Bounces equal base 53/55, status equal 52/55 |
+| 77 | Which horizontal lines get a shape (explore_shapes3.py) | necessary: status >= 0 and drawn length <= 400 px (55/55, no misses) but 40 further lines satisfy it without a shape (accuracy 79%; depth-3 tree 82%) |
+
+### Validation over three sets (rules frozen; set 3 never used for fitting)
+
+| Rule | Set 1 | Set 2 | Set 3 |
+|---|---|---|---|
+| price range | 99.0% | 99.5% | 99.6% |
+| x1 = floor(bar*600/199) | 717/717 | 457/457 | 684/684 |
+| status kinds 2,3 | 96.0% | 95.8% | 95.9% |
+| status kind 1 | 98.6% | 97.6% | 96.9% |
+| kinds 4-11 components / sqrt strength / min status / kind | 100% | 100% | 100% |
+| channel averaging condition <= 1 px | 85.0% | 81.1% | 91.2% |
+| sloped anchor on open/close (drawn lines) | 76.5% | 74.5% | 80.2% |
+| bounces exact (original lines) | 74.1% | 66.7% | 65.8% |
+| selection top-1 | 43.7% | 34.1% | 36.6% |
+| strength, pooled formula (original lines) R^2 | 0.607 | 0.570 | 0.551 |
