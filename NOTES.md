@@ -665,3 +665,6 @@ Two-sided touch clusters (tol 5/10 px, merge 3) and their spacing, straddling bo
 ### Exp 201 - kind 1 strength from bodies resting on / straddling the level (explore_k1twin.py, explore_k1rr.py)
 Twins (same row, different strength): SPY 81087 vs IVV 19076 and VOO 65701 vs VTI 22925. In SPY, bars 121-167 rest just above the level (bodies 3-11 px above, none straddling); in IVV (5.6 px lower) several straddle.
 Global test (fit sets 1-3, fresh set): bodies resting within 8 px above / below, within one typical move, straddling bodies, side switches, a sum of exp(-distance/3): Spearman 0.11-0.20; linear log1p model train 0.05, fresh -0.02. Kind 1 strength is not a simple function of the bodies around its level.
+
+### Exp 202 - second line: fans and chains (explore_fan.py, sets 1-4)
+Twin charts show the number of lines of a kind is stable under small perturbations (15/17 agree, exp 198), so presence should be a robust property of the chart. But P(two lines) is 0.20 with a valid fan candidate (another anchor through the same j, <= 2 crossings) vs 0.18 without, and 0.22 with a valid chain candidate (anchor at the first line's j) vs 0.14 without. Not the rule.
