@@ -7,7 +7,7 @@ on the 600 x 300 virtual canvas.
 
 Exact (100% or within rounding on 761 windows): canvas mapping, price range, x1, kinds 4-11 composition (kind, strength, status).
 Near exact: status (96-98%), channel slope averaging, half-gridline levels, kinds 12-15 labels (94-98%).
-Approximate: which line is shown (43-49% match Finviz's strongest line), bounces (69-75%), strength (R^2 0.55-0.61 on log strength),
+Approximate: which line is shown (43-49% match Finviz's strongest line), bounces given a matching line (82-88%), strength (R^2 0.55-0.61 on log strength),
 kind 1 level choice (35-41%). Kinds 4-11 bounces: alternation runs between the two lines (78-82%).
 Not reproduced: kind 1 strength (returned as None), the second line of a kind, kinds 16-17.
 """
@@ -31,8 +31,11 @@ TOUCH_TOL_PX = 8.0
 TOUCH_GAP_BARS = 8
 PAIR_WEIGHTS = (-1.573, -0.664, 0.768, 1.775, 0.437, 0.672, 1.861, -5.4, 3.333)  # exp 207: top-1 search on sets 1-4
 CHANNEL_SLOPE_DIFF = 0.1   # px/px: below this the resistance/support pair is a channel and both get the average slope
-BOUNCE_TOL_PX = 7.0        # exp. 185: bounces counted with 7 px tolerance (was 9, exp. 128), ignoring the last 3 bars
-BOUNCE_SKIP_LAST = 3
+BOUNCE_TOL_PX = 7.0        # exp. 208: a bounce is a body pivot (order >= 3 relative to the line) within 7 px on the intact side
+BOUNCE_BEYOND_PX = 10.0    # ... or up to 10 px beyond the line
+BOUNCE_MAJOR = (9.0, 20)   # ... major pivots (order >= 20) count up to 9 px on the intact side
+BOUNCE_PIVOT_ORDER = 3
+BOUNCE_NEW_BARS, BOUNCE_NEW_PX = 10, 15.0  # a new bounce needs > 10 bars and >= 15 px of excursion since the previous one
 STRENGTH_COEF = (13.376, -2.695, 0.46, 1.068, -1.201, -1.575, 0.342)  # exp 207: fit on detect's matched lines, sets 1-4
 STRENGTH_TOUCH_TOL_PX = 10.0  # exp. 183: strength touches use a 10 px band and a 3-bar merge gap
 STRENGTH_TOUCH_GAP_BARS = 3
@@ -218,6 +221,36 @@ def _alternation_runs(res_touches, sup_touches, res_anchor, sup_anchor, skip_las
     return 1 + sum(1 for a, b in zip(seq, seq[1:]) if a[1] != b[1]) if seq else 0
 
 
+def _line_bounces(gap, anchor, second):
+    """Exp. 208: body pivots near the line (gap > 0 on the intact side), anchor and second point always eligible; merged unless
+    more than 10 bars apart with an excursion of >= 15 px between them."""
+    n = len(gap)
+    candidates = []
+    for k in range(anchor, n):
+        g = gap[k]
+        if not -BOUNCE_BEYOND_PX <= g <= max(BOUNCE_TOL_PX, BOUNCE_MAJOR[0]):
+            continue
+        left = 0
+        while k - left - 1 >= 0 and gap[k - left - 1] >= g:
+            left += 1
+        right = 0
+        while k + right + 1 < n and gap[k + right + 1] >= g:
+            right += 1
+        if k == anchor:
+            left = n
+        if k == second:
+            right = n
+        o = min(left, right)
+        if (g <= BOUNCE_TOL_PX and o >= BOUNCE_PIVOT_ORDER) or (g <= BOUNCE_MAJOR[0] and o >= BOUNCE_MAJOR[1]):
+            candidates.append(k)
+    count, last = 0, None
+    for k in candidates:
+        if last is None or (k - last > BOUNCE_NEW_BARS and gap[last:k + 1].max() >= BOUNCE_NEW_PX):
+            count += 1
+        last = k
+    return count
+
+
 def _pattern_bounces(res_touches, sup_touches, res_anchor, sup_anchor):
     """Kinds 4-11 bounces (exp. 146): alternation runs from the later start, last 2 bars ignored, at least 3."""
     return max(3, _alternation_runs(res_touches, sup_touches, res_anchor, sup_anchor, skip_last=2))
@@ -293,7 +326,7 @@ def detect(open_, high, low, close) -> list[dict]:
         strength = _line_strength(gap, line, line.anchor, typical_move)
         if strength is None or strength < MIN_LINE_STRENGTH:
             continue
-        bounces = len(touch_clusters(gap[:WINDOW_BARS - BOUNCE_SKIP_LAST], line.anchor, tol=BOUNCE_TOL_PX))
+        bounces = _line_bounces(gap, line.anchor, line.second)
         touches[kind] = touch_clusters(gap, line.anchor)
         x1, y1, y2 = int(math.floor(X[line.anchor])), int(math.floor(line.drawn(line.x0) + 1e-9)), int(math.floor(line.drawn(CANVAS_WIDTH) + 1e-9))
         status = status_from_distance((c[-1] - y2) if kind == KIND_RESISTANCE else (y2 - c[-1]))
