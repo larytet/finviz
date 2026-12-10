@@ -423,3 +423,11 @@ Half-gridline rounding of a shown line's anchor equals the kind 1 level 0.410 (a
 
 ### Exp 153 - kind 1 as the strongest flat candidate
 Flat candidates from pairs of major body swings rounding to the same half-gridline, scored with the line strength formula from the earlier swing: best 0.319 (order >= 10), below the most-swings rule 0.378.
+
+### Exp 154 - head and shoulders (16/17) from the shown lines (explore_hs6-9.py)
+17 of 18 H&S have a shown kind 2/3 line starting at the head (BIZD has none). The right shoulder is that line's second touch in 10 of 17 (within 2 px); in the rest it lies 4-35 px off the line.
+Every such line's anchor is the window extreme on both sides and sits at bars 104-148, so candidates = shown lines whose anchor is the window extreme at bar 100-150: 170 lines, 17 with H&S (recall 1.00, precision 0.10).
+Further filters (right shoulder >= 20 px below the head, a left shoulder below the head, shoulder gaps, bounces <= 3) remove false positives only down to 128 lines with all 17 kept.
+Shape features within the 170 candidates (shoulder symmetry, shoulder heights over the neckline, neckline tilt, time symmetry, last close, strength): H&S has more symmetric shoulders (median 28 vs 43 px) and a level neckline (21 vs 63 px), but with heavy overlap.
+Measuring stick: gradient boosting (CV) on these features ranks 3 of 17 into its top 17. Reporting among the candidates cannot be explained from these features; the shoulders are probably chosen with a pivot definition I have not found.
+Best rule kept: candidate set above (recall 17/17, precision 17/170). Not wired into detect.
