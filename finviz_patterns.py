@@ -221,7 +221,7 @@ def _alternation_runs(res_touches, sup_touches, res_anchor, sup_anchor, skip_las
     return 1 + sum(1 for a, b in zip(seq, seq[1:]) if a[1] != b[1]) if seq else 0
 
 
-def _line_bounces(gap, anchor, second):
+def _bounce_bars(gap, anchor, second):
     """Exp. 208: body pivots near the line (gap > 0 on the intact side), anchor and second point always eligible; merged unless
     more than 10 bars apart with an excursion of >= 15 px between them."""
     n = len(gap)
@@ -243,12 +243,12 @@ def _line_bounces(gap, anchor, second):
         o = min(left, right)
         if (g <= BOUNCE_TOL_PX and o >= BOUNCE_PIVOT_ORDER) or (g <= BOUNCE_MAJOR[0] and o >= BOUNCE_MAJOR[1]):
             candidates.append(k)
-    count, last = 0, None
+    bars = []
     for k in candidates:
-        if last is None or (k - last > BOUNCE_NEW_BARS and gap[last:k + 1].max() >= BOUNCE_NEW_PX):
-            count += 1
+        if not bars or (k - last > BOUNCE_NEW_BARS and gap[last:k + 1].max() >= BOUNCE_NEW_PX):
+            bars.append(k)
         last = k
-    return count
+    return bars
 
 
 def _pattern_bounces(res_touches, sup_touches, res_anchor, sup_anchor):
@@ -318,7 +318,7 @@ def detect(open_, high, low, close) -> list[dict]:
                 line.drawn_y0 = float(line.original(mid)) - average * (mid - line.x0)
                 line.drawn_slope = average
 
-    shown, touches = {}, {}
+    shown, touches, pivots = {}, {}, {}
     typical_move = max(float(np.abs(np.diff(c)).mean()), 1e-6)  # exp. 195: mean |close-to-close| move in px
     for kind, (line, body) in lines.items():
         sign = 1 if kind == KIND_RESISTANCE else -1
@@ -326,8 +326,9 @@ def detect(open_, high, low, close) -> list[dict]:
         strength = _line_strength(gap, line, line.anchor, typical_move)
         if strength is None or strength < MIN_LINE_STRENGTH:
             continue
-        bounces = _line_bounces(gap, line.anchor, line.second)
-        touches[kind] = touch_clusters(gap, line.anchor)
+        pivots[kind] = _bounce_bars(gap, line.anchor, line.second)  # exp. 208-209: also the kinds 4-11 bounce points
+        bounces = len(pivots[kind])
+        touches[kind] = touch_clusters(gap, line.anchor)  # kinds 4-11 reporting (exp. 147)
         x1, y1, y2 = int(math.floor(X[line.anchor])), int(math.floor(line.drawn(line.x0) + 1e-9)), int(math.floor(line.drawn(CANVAS_WIDTH) + 1e-9))
         status = status_from_distance((c[-1] - y2) if kind == KIND_RESISTANCE else (y2 - c[-1]))
         rec = _record(kind, strength, status, bounces, x1, y1, 600, y2)
@@ -351,6 +352,6 @@ def detect(open_, high, low, close) -> list[dict]:
         ra, sa = shown[KIND_RESISTANCE][1].anchor, shown[KIND_SUPPORT][1].anchor
         if kind is not None and _pattern_reported(touches[KIND_RESISTANCE], touches[KIND_SUPPORT], ra, sa):
             records.append(_record(kind, math.sqrt(res["strength"] * sup["strength"]), min(res["status"], sup["status"]),
-                                   _pattern_bounces(touches[KIND_RESISTANCE], touches[KIND_SUPPORT], ra, sa),
+                                   _pattern_bounces(pivots[KIND_RESISTANCE], pivots[KIND_SUPPORT], ra, sa),
                                    res["x1"], res["y1"], res["x2"], res["y2"], sup["x1"], sup["y1"], sup["x2"], sup["y2"]))
     return records

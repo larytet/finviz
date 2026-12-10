@@ -34,7 +34,7 @@ and `evaluate.py` runs on responses you collect yourself (check Finviz's terms b
    does not carry (patterns are cached; NOTES.md exp 206).
 8. **Kinds 4-11** always combine one shown resistance and one shown support line: strength = sqrt(Sa * Sb), status = min. Kind from the pixel slopes:
    both flat 11; parallel within 0.04: 9 up / 10 down; flat resistance 6; flat support 7; both up 4; both down 5; resistance down and support up 8.
-   Not a pattern if the lines cross at the later start or diverge. Bounces of the pattern: take the touches of both lines in time order from the
+   Not a pattern if the lines cross at the later start or diverge. Bounces of the pattern: take the bounce pivots (item 6) of both lines in time order from the
    later line's start (last 2 bars ignored), merge consecutive touches on the same line, and count the runs (at least 3).
    A valid pair is reported only with >= 3 such runs and if the lines start within 80 bars of each other or the earlier line already had
    >= 2 touches before the later one started (88-90% of valid pairs classified correctly).
@@ -57,7 +57,8 @@ and `evaluate.py` runs on responses you collect yourself (check Finviz's terms b
 | Kind 1 level exact | 40.7% | 35.2% | 36.2% | 38.5% |
 | Kinds 12-15 identical | 94.1% | 93.8% | 91.1% | 93.0% |
 | Kinds 4-11 kind from Finviz's own lines (validate.py) | 100% | 100% | 100% | 99.5% |
-| Kinds 4-11 bounces from Finviz's own lines (alternation runs) | 81.1% | 82.1% | 78.0% | 79.9% |
+| Kinds 4-11 bounces from Finviz's own lines (alternation runs of bounce pivots) | 85.4% | 85.5% | 85.5% | 87.2% |
+| Kind 2/3 bounces from Finviz's own lines (all lines, bounce pivots) | 79.1% | 78.8% | 80.3% | 76.0% |
 | Kinds 4-11: valid pair of Finviz's lines reported or not | 87.9% | 90.4% | 87.8% | 86.1% |
 | Sloped line y2 reproduced by pixel-point construction (some body j) | 91.3% (sets 1-3) | | | 92.7% |
 
