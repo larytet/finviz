@@ -524,3 +524,6 @@ Unsolved, with negative measuring sticks: whether a second line of a kind is sho
 
 ### Exp 175 - selection ceiling re-measured with set 4 (explore_pairs2.py + explore_pairs_gbm.py, FV_SETS=1,2,3,4)
 688 window-sides where the exact-pixel identified pair is a candidate: grouped-CV gradient boosting top-1 0.555 (sets 1-3: 0.54). More data does not raise the ceiling, so the selection plateau is not a sample-size effect.
+
+### Exp 176 - joint selection of resistance and support (explore_joint.py, oracle)
+Given Finviz's strongest line of the other kind, the true line forms a valid (non-crossing, non-diverging) pair with it in 0.757 of 445 cases, the average candidate in 0.738. Adding a bonus for valid pairs to the exp-101 score: beta 0 248, 0.5 244, 1 240, 2 232, 4 215 hits. The two kinds are selected independently.
