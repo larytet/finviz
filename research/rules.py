@@ -174,3 +174,11 @@ def pattern_bounces(res_touches, sup_touches, res_anchor, sup_anchor, skip_last=
     later=max(res_anchor,sup_anchor)
     s=sorted([(b,0) for b in res_touches]+[(b,1) for b in sup_touches]); s=[t for t in s if later<=t[0]<200-skip_last]
     return max(3, 1+sum(1 for a,b in zip(s,s[1:]) if a[1]!=b[1]) if s else 0)
+
+def pattern_reported(res_touches, sup_touches, res_anchor, sup_anchor):
+    """Exp. 147: >= 3 alternation runs from the later start, and starts within 80 bars or >= 2 earlier-line touches before the later start."""
+    later=max(res_anchor,sup_anchor)
+    s=sorted([(b,0) for b in res_touches]+[(b,1) for b in sup_touches]); s=[t for t in s if t[0]>=later]
+    runs=1+sum(1 for a,b in zip(s,s[1:]) if a[1]!=b[1]) if s else 0
+    early=res_touches if res_anchor<=sup_anchor else sup_touches
+    return runs>=3 and (abs(res_anchor-sup_anchor)<=80 or sum(b<later for b in early)>=2)

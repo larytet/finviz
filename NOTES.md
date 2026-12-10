@@ -394,3 +394,13 @@ merge consecutive touches on the same line into one run, B = max(3, number of ru
 | old: max(3, ceil mean of Finviz counts) | 0.680 | 0.655 | 0.670 |
 End cut-off: 0 bars 0.896, 2 bars 0.910, 5 bars 0.881 (268 clean patterns). Counting from the earlier line's last touch before the later start: 0.04.
 Wired into finviz_patterns.detect (end to end, same two lines as Finviz: 30/32 bounces) and validate.py.
+
+### Exp 147 - which valid line pairs become kinds 4-11 (explore_k411pres*.py)
+Of all shown resistance x support pairs: 551 valid and reported, 302 valid but not reported, 284 diverging (never reported), 0 crossed.
+Channels are almost always reported (9: 60/63, 10: 110/115), symmetric triangles (8) less than half (103/231).
+Alternation runs (exp 146, from the later start, no end cut-off): reported pairs have runs 1/2/3/4/5+ = 5/20/290/145/91, unreported 17/160/100/20/5. runs >= 3 alone: 0.824.
+Within runs == 3, a depth-2 tree splits on the start gap (<= 81 bars: reported) and then on the earlier line's touches before the later start (>= 2: reported); CV 0.877 vs 0.777 depth 1.
+Rule: reported iff runs >= 3 and (start gap <= 80 bars or the earlier line has >= 2 touches before the later start). Pooled 0.885 (gap 70: 0.887, 60: 0.859, 100: 0.850). Counting from earlier than the later start makes it worse.
+Per set (validate.py, Finviz's lines): 291/331 = 0.879, 198/219 = 0.904, 266/303 = 0.878.
+End to end (evaluate.py, my lines): kinds 4-11 presence agreement 0.571 -> 0.690, 0.625 -> 0.656, 0.638 -> 0.663; same kind when both present 0.725 / 0.873 / 0.663.
+Reading: a two-line pattern needs price to have travelled between the lines at least three times since both exist.

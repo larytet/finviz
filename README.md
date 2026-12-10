@@ -26,6 +26,8 @@ and `evaluate.py` runs on responses you collect yourself (check Finviz's terms b
    both flat 11; parallel within 0.04: 9 up / 10 down; flat resistance 6; flat support 7; both up 4; both down 5; resistance down and support up 8.
    Not a pattern if the lines cross at the later start or diverge. Bounces of the pattern: take the touches of both lines in time order from the
    later line's start (last 2 bars ignored), merge consecutive touches on the same line, and count the runs (at least 3).
+   A valid pair is reported only with >= 3 such runs and if the lines start within 80 bars of each other or the earlier line already had
+   >= 2 touches before the later one started (88-90% of valid pairs classified correctly).
 9. **Kind 1** (horizontal level) sits on a half-gridline (multiple of half the gridline unit) in about 91% of cases and needs strength >= 1000;
    best rule: the half-gridline with the most major body swings (extreme for >= 15 bars on both sides).
 10. **Kinds 12-15** (double / multiple top / bottom) copy a flat resistance or support line with >= 2 bounces whose level is within 16 px of the
@@ -46,6 +48,7 @@ and `evaluate.py` runs on responses you collect yourself (check Finviz's terms b
 | Kinds 12-15 identical | 93.0% | 92.7% | 90.8% |
 | Kinds 4-11 (composition from Finviz's own lines, validate.py) | 100% | 100% | 100% |
 | Kinds 4-11 bounces from Finviz's own lines (alternation runs) | 81.1% | 82.1% | 78.0% |
+| Kinds 4-11: valid pair of Finviz's lines reported or not | 87.9% | 90.4% | 87.8% |
 
 Measuring sticks (gradient boosting / conditional logit on the same features): line choice about 54% conditional on the true pair being a candidate,
 kind 1 choice about 44%. The remaining part of Finviz's choices and of its strength score is not explained by the window's bar geometry.

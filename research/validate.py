@@ -2,7 +2,7 @@
 import glob, json, os, re, sys, math, numpy as np
 from feats import X, px, line_y
 from touches import touch_clusters
-from rules import classify, same, order, gaps_for, original_lines, line_from, pxw, nice_unit, half_grid_index, kind1_level, select_line as select_line_snap, select_line_score, W101_SET1, select_line_rule, shape_kind, pattern_bounces
+from rules import classify, same, order, gaps_for, original_lines, line_from, pxw, nice_unit, half_grid_index, kind1_level, select_line as select_line_snap, select_line_score, W101_SET1, select_line_rule, shape_kind, pattern_bounces, pattern_reported
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import finviz_patterns as fp
 def load(d):
@@ -59,6 +59,14 @@ def main(d):
                     add("kinds 4-11: bounces = alternation runs (exp 146)", pattern_bounces(_T[0][0],_T[1][0],_T[0][1],_T[1][1])==p["bounces"])
                     add("kinds 4-11: kind from slopes", classify((p["x1"],p["y1"],p["x2"],p["y2"]),(p["x3"],p["y3"],p["x4"],p["y4"]),0.04)[0]==k)
         O=original_lines(w); Po,Pc=pxw(w["open"],w),pxw(w["close"],w)
+        _pats={(q["x1"],q["y1"],q["x2"],q["y2"],q["x3"],q["y3"],q["x4"],q["y4"]) for q in w["patterns"] if 4<=q["kind"]<=11}; _TT={}
+        for _p in [q for q in w["patterns"] if q["kind"] in (2,3)]:
+            _i=int(np.flatnonzero(np.floor(X)==_p["x1"])[0]); _sg=1 if _p["kind"]==2 else -1
+            _body=np.minimum(Po,Pc) if _sg==1 else np.maximum(Po,Pc); _TT[id(_p)]=(gaps_for(_sg*(_body-line_from(O[id(_p)])),_i),_i)
+        for _r in [q for q in w["patterns"] if q["kind"]==2]:
+            for _s in [q for q in w["patterns"] if q["kind"]==3]:
+                if not classify((_r["x1"],_r["y1"],_r["x2"],_r["y2"]),(_s["x1"],_s["y1"],_s["x2"],_s["y2"]))[0]: continue
+                add("kinds 4-11: valid line pair reported or not (exp 147)", pattern_reported(_TT[id(_r)][0],_TT[id(_s)][0],_TT[id(_r)][1],_TT[id(_s)][1])==((_r["x1"],_r["y1"],_r["x2"],_r["y2"],_s["x1"],_s["y1"],_s["x2"],_s["y2"]) in _pats))
         U=nice_unit(max(w["high"]),min(w["low"])); ppx=(w["patternsMaxRange"]-w["patternsMinRange"])/300; Mx=w["patternsMaxRange"]
         k1=[q for q in w["patterns"] if q["kind"]==1]
         if k1:

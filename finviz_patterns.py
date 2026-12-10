@@ -200,14 +200,27 @@ def _classify(res, sup):
     return 8
 
 
-def _pattern_bounces(res_touches, sup_touches, res_anchor, sup_anchor, skip_last=2):
-    """Kinds 4-11 (exp. 146): touches of both lines in time order from the later line's start (last 2 bars ignored); consecutive touches
-    on the same line form one run; bounces = number of runs, at least 3."""
+def _alternation_runs(res_touches, sup_touches, res_anchor, sup_anchor, skip_last=0):
+    """Touches of both lines in time order from the later line's start; consecutive touches on the same line form one run."""
     later = max(res_anchor, sup_anchor)
     seq = sorted([(b, 0) for b in res_touches] + [(b, 1) for b in sup_touches])
     seq = [t for t in seq if later <= t[0] < WINDOW_BARS - skip_last]
-    runs = 1 + sum(1 for a, b in zip(seq, seq[1:]) if a[1] != b[1]) if seq else 0
-    return max(3, runs)
+    return 1 + sum(1 for a, b in zip(seq, seq[1:]) if a[1] != b[1]) if seq else 0
+
+
+def _pattern_bounces(res_touches, sup_touches, res_anchor, sup_anchor):
+    """Kinds 4-11 bounces (exp. 146): alternation runs from the later start, last 2 bars ignored, at least 3."""
+    return max(3, _alternation_runs(res_touches, sup_touches, res_anchor, sup_anchor, skip_last=2))
+
+
+def _pattern_reported(res_touches, sup_touches, res_anchor, sup_anchor):
+    """Exp. 147: a valid pair is reported if it has >= 3 alternation runs and the lines start within 80 bars of each other or the
+    earlier line already has >= 2 touches before the later line starts."""
+    if _alternation_runs(res_touches, sup_touches, res_anchor, sup_anchor) < 3:
+        return False
+    earlier_touches = res_touches if res_anchor <= sup_anchor else sup_touches
+    later = max(res_anchor, sup_anchor)
+    return abs(res_anchor - sup_anchor) <= 80 or sum(b < later for b in earlier_touches) >= 2
 
 
 def _record(kind, strength, status, bounces, x1, y1, x2, y2, x3=0, y3=0, x4=0, y4=0):
@@ -289,9 +302,9 @@ def detect(open_, high, low, close) -> list[dict]:
     if len(shown) == 2:  # kinds 4-11: exact composition rules
         res, sup = shown[KIND_RESISTANCE][0], shown[KIND_SUPPORT][0]
         kind = _classify(res, sup)
-        if kind is not None:
+        ra, sa = shown[KIND_RESISTANCE][1].anchor, shown[KIND_SUPPORT][1].anchor
+        if kind is not None and _pattern_reported(touches[KIND_RESISTANCE], touches[KIND_SUPPORT], ra, sa):
             records.append(_record(kind, math.sqrt(res["strength"] * sup["strength"]), min(res["status"], sup["status"]),
-                                   _pattern_bounces(touches[KIND_RESISTANCE], touches[KIND_SUPPORT], shown[KIND_RESISTANCE][1].anchor,
-                                                    shown[KIND_SUPPORT][1].anchor),
+                                   _pattern_bounces(touches[KIND_RESISTANCE], touches[KIND_SUPPORT], ra, sa),
                                    res["x1"], res["y1"], res["x2"], res["y2"], sup["x1"], sup["y1"], sup["x2"], sup["y2"]))
     return records
