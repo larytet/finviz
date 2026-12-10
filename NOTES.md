@@ -376,3 +376,9 @@ Mean residual 0.10 (day 1, 187 lines) vs -0.05 (day 2, 1097 lines), sd about 1.0
 
 ### Exp 143 - second line of a kind via suppression or a short-scale pass (247 two-line windows whose first line matched)
 Non-maximum suppression over pair-score candidates, "similar" = x1 within 60 px 0.271, same anchor 0.259, y2 within 20 px 0.259, geometric 0.219, same j 0.150. Second pass with small orders and anchors after the first line's anchor: best 0.279 (recent 20). Not the mechanism.
+
+### Exp 144 - bounce confirmation and bounce ceiling
+Touch counted only if price moves >= R px away within N bars: best 0.706 (R 8, N 3), below "ignore last 3 bars" (0.721). GBM over 40 counting variants (tol 4-12, merge 3/8, skip 0-10 last bars): CV 0.738 vs best single variant 0.715. About a quarter of Finviz's bounce counts are not reproducible from body distances to the line.
+
+### Exp 145 - kind 1 strength vs a flat line at the same level (83 pairs)
+corr log S1 vs log S_flat 0.634; log ratio quantiles 10/50/90%: -0.67 / 0.50 / 2.96. Line formula applied to kind 1 with touches from both sides over the full width (L = 600): corr 0.23-0.30 for all side and tolerance variants. log(S1/S_flat) from touches before the flat line's start, length ratio, crossings: in-sample R^2 0.30 at most. Kind 1 strength is not a line strength over a longer span.
