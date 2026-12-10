@@ -569,3 +569,8 @@ detect with tol 7: bounces given a match 0.809/0.775/0.771/0.735 -> 0.812/0.786/
 
 ### Exp 186 - touch band for kinds 4-11 bounces and reporting (explore_k411tol.py, sets 1-4, 1078 valid pairs, 707 reported)
 Alternation-run bounces: tol 7 0.815, 8 (current) 0.808, 9 0.809 (merge 8). Reporting: tol 8 merge 5 0.888 vs current 0.883. Differences under 1 point; settings unchanged.
+
+### Exp 187 - head and shoulders points: shoulders are prefix / suffix extremes (explore_hs10-13.py, sets 1-4, 21 H&S: 20 kind 16, 1 kind 17)
+Points (x1, x2, x3 = left shoulder, head, right shoulder; x4 = 0, bounces 0, strength a grade 1-3). Left shoulder: its left order reaches the window start in 19/21, i.e. it is the most extreme body of everything before it, with right order 10-77. Right shoulder: its right order reaches the last bar in 19/21 (most extreme of everything after it), with left order 13-58. The head is the extreme between them, at bars 104-148. Right shoulders sit at bars 171-178 in 16/21, the same market-wide swing date as exp 173.
+Rule search: H = window extreme at bars 100-150, LS = prefix extreme with right order >= R1, RS = suffix extreme with left order >= L2: best R1 = L2 = 20, tp 17 fp 184 fn 4, all three points exact in 10/17.
+Among the 405 triples (R1 10, L2 9, H 90-160; 18 positive), shoulder symmetry, neckline tilt, time symmetry, shoulder heights, orders and end distance overlap. Gradient boosting (CV) puts 3 positives in its top 18. The geometry of H&S points is now described exactly, but whether a triple is reported is not explained.
