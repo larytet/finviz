@@ -579,3 +579,6 @@ Adding "a shown kind 2/3 line starts at the head" (explore_hs14.py): R1 20, L2 2
 ### Exp 188 - do kind 2/3 lines depend on the kind 1 level? (explore_k1avoid.py, explore_k1bonus.py, sets 1-4)
 Where detect and Finviz disagree (712): Finviz's line ends within 8 px of the kind 1 level in 0.145 (mine 0.096); it is a flat line at the kind 1 level in 0.081 (mine 0.014).
 Score bonus for candidates at the kind 1 level, strongest-line hits of 1840: oracle level (Finviz's kind 1) best 0.4516 vs 0.4500 without; my kind 1 level best 0.4505. No dependency worth using.
+
+### Exp 189 - kind 1 vs level-crossing features (explore_k1cands.py, sets 1-4, 630 levels on grid, about 17 half-gridlines per window)
+True level vs other half-gridlines (medians): bodies straddling 6 vs 4, close side changes 7 vs 4, distance to last close 3.1 vs 4.8 U/2, distance to window middle 3 vs 4 U/2. Top-1 by side changes 0.048, straddling bodies 0.048, nearest to close 0.083, nearest to middle 0.092 (chance about 0.06). The swing-count rule (0.38-0.41) is far better; kind 1 is not a "most crossed" level.
