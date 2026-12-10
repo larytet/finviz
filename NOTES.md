@@ -619,3 +619,4 @@ Every structural rule holds out of sample. The exp 183 strength refit generalise
 ### Exp 192 - H&S status and a status filter (explore_hs15-16.py, sets 1-4 full, 27 H&S)
 H&S status = the usual px bands on the last close's distance from the right shoulder body (intact side below a top): 26/27 (y3 floor 25, head/LS 20, troughs/neckline 5-7). This field is solved.
 Rule search with the status filter added (head = window extreme at 90-100..150-160, LS prefix extreme with right order >= R1, RS suffix extreme with left order >= L2, status >= s): best Jaccard 0.111 (tp 12, fp 81, fn 15). Status does not separate the reported triples.
+H&S grade (1-3) vs shoulder asymmetry, shoulder depths, time asymmetry, neckline tilt, close vs RS, width (27 cases): no split (grade 1 widths 112-151, grade 2 79-141; asymmetries overlap). Not solved.
