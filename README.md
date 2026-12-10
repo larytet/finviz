@@ -72,6 +72,13 @@ import finviz_patterns as fp
 records = fp.detect(open_, high, low, close)   # last 200 daily bars -> list of Finviz-style pattern dicts
 ```
 
+## Why line choice tops out near 50%
+
+On near-identical charts (twin ETFs such as SPY / IVV, whose bodies differ by a nearly constant shift of a few pixels) Finviz picks the
+same strongest line only 41-47% of the time and never the same kind 1 level; `detect` agrees with itself 59-76%. Finviz's choice is an
+argmax over near-tied candidates that flips with pixel rounding, so a reimplementation that is not bit-exact plateaus at about the same
+level as Finviz's own self-agreement (see NOTES.md exp 198).
+
 ## Not reproduced
 
 The second line of a kind, kind 1 strength, the exact strength formula and its intraday changes, kinds 16-17.
