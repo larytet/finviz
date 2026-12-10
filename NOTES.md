@@ -431,3 +431,8 @@ Further filters (right shoulder >= 20 px below the head, a left shoulder below t
 Shape features within the 170 candidates (shoulder symmetry, shoulder heights over the neckline, neckline tilt, time symmetry, last close, strength): H&S has more symmetric shoulders (median 28 vs 43 px) and a level neckline (21 vs 63 px), but with heavy overlap.
 Measuring stick: gradient boosting (CV) on these features ranks 3 of 17 into its top 17. Reporting among the candidates cannot be explained from these features; the shoulders are probably chosen with a pivot definition I have not found.
 Best rule kept: candidate set above (recall 17/17, precision 17/170). Not wired into detect.
+
+### Exp 155 - second line of a kind (explore_second1-3.py)
+417 of 1522 window-kinds show two lines. In the 107 two-line cases with both pairs identified: the two lines never share the anchor (0/107); they share the second point in 44; in 24 the weaker line starts at the stronger line's second point (chain). Strength ratio stronger/weaker: median 3.7 (p10 1.45, p90 42).
+Given Finviz's first line, the weaker line is the best-scoring exp-101 candidate with a different anchor and an end more than 8 px away in 36 of 74 (0.49; same as the first-line conditional rate). Any distance 4-12 px gives 35-36; requiring a different second point too gives 16.
+Presence of a second line: predicting it from my second candidate's strength (thresholds 100-1500), the score gap to the first, or the strength ratio is always worse than "never" (0.726). Gradient boosting on (first strength, second strength, score gap) gets 0.719 CV. Whether a second line is shown is not explained by these quantities; detect keeps emitting one line per kind.
