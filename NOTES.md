@@ -575,3 +575,7 @@ Points (x1, x2, x3 = left shoulder, head, right shoulder; x4 = 0, bounces 0, str
 Rule search: H = window extreme at bars 100-150, LS = prefix extreme with right order >= R1, RS = suffix extreme with left order >= L2: best R1 = L2 = 20, tp 17 fp 184 fn 4, all three points exact in 10/17.
 Among the 405 triples (R1 10, L2 9, H 90-160; 18 positive), shoulder symmetry, neckline tilt, time symmetry, shoulder heights, orders and end distance overlap. Gradient boosting (CV) puts 3 positives in its top 18. The geometry of H&S points is now described exactly, but whether a triple is reported is not explained.
 Adding "a shown kind 2/3 line starts at the head" (explore_hs14.py): R1 20, L2 20: tp 16 fp 139 fn 5; R1 5, L2 5: tp 18 fp 196 fn 3. Precision stays about 0.1.
+
+### Exp 188 - do kind 2/3 lines depend on the kind 1 level? (explore_k1avoid.py, explore_k1bonus.py, sets 1-4)
+Where detect and Finviz disagree (712): Finviz's line ends within 8 px of the kind 1 level in 0.145 (mine 0.096); it is a flat line at the kind 1 level in 0.081 (mine 0.014).
+Score bonus for candidates at the kind 1 level, strongest-line hits of 1840: oracle level (Finviz's kind 1) best 0.4516 vs 0.4500 without; my kind 1 level best 0.4505. No dependency worth using.
