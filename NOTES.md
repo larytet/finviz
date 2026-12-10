@@ -542,3 +542,7 @@ Mean-level snapping (flat if |price_i - price_j| <= t * U/2, level = round of th
 
 ### Exp 179 - flat candidates from the anchor's two adjacent half-gridlines (explore_flat5.py, oracle: line known to be flat)
 Candidates (anchor order >= 10, level = floor or ceil of the anchor in U/2 units) contain Finviz's flat line in 121/173. Choice among them: longest with <= 2 crossings 61, fewest crossings 54, touches - 0.5 log crossings 45, most touches 24, latest touch 20, nearest level 24. Even knowing the line is flat, this does not beat the current detect (59 of 173 flat lines matched).
+
+### Exp 180 - pivot series and per-j construction (explore_pivdef.py, explore_perj.py, sets 1-4)
+Anchor recall (order >= 10) and candidates per side: floored body 0.876 / 6.3, body 0.848 / 5.8, wick 0.592 / 5.8, close 0.571 / 5.8, body midpoint 0.597 / 5.5. Pivots are found on bodies in integer pixel rows.
+One candidate per recent swing j (earliest anchor with <= c crossings between), then ranked (1840 window-kinds, strongest-line hit): by pair score c 4 0.443, 2 0.442, 1 0.429, 0 0.392; by touches 0.22-0.23; latest j 0.18; longest 0.18. Full pair-score search 0.450. Restricting to per-j earliest anchors loses a little.
