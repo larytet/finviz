@@ -661,3 +661,7 @@ Overall: j is a suffix extreme (no later body more extreme) 0.748, within 2 px 0
 
 ### Exp 200 - kind 1 strength again (explore_k1s2.py, explore_k1s3.py; fit sets 1-3, fresh set)
 Two-sided touch clusters (tol 5/10 px, merge 3) and their spacing, straddling bodies, share above, log typical move, close distance (px and v), level row, log mean volume, log dollar volume, log price: linear train R^2 0.15, fresh -0.08; GBM fresh -0.04. Spearman with log S: volume 0.01, dollar volume 0.03, price 0.06. Twin charts give the same kind 1 row with 4x different strength (SPY 81087 vs IVV 19076). Kind 1 strength stays unexplained.
+
+### Exp 201 - kind 1 strength from bodies resting on / straddling the level (explore_k1twin.py, explore_k1rr.py)
+Twins (same row, different strength): SPY 81087 vs IVV 19076 and VOO 65701 vs VTI 22925. In SPY, bars 121-167 rest just above the level (bodies 3-11 px above, none straddling); in IVV (5.6 px lower) several straddle.
+Global test (fit sets 1-3, fresh set): bodies resting within 8 px above / below, within one typical move, straddling bodies, side switches, a sum of exp(-distance/3): Spearman 0.11-0.20; linear log1p model train 0.05, fresh -0.02. Kind 1 strength is not a simple function of the bodies around its level.
