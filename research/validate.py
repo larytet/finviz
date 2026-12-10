@@ -2,7 +2,7 @@
 import glob, json, os, re, sys, math, numpy as np
 from feats import X, px, line_y
 from touches import touch_clusters
-from rules import classify, same, order, gaps_for, original_lines, line_from, pxw, nice_unit, half_grid_index, kind1_level, select_line as select_line_snap, select_line_score, W101_SET1, select_line_rule
+from rules import classify, same, order, gaps_for, original_lines, line_from, pxw, nice_unit, half_grid_index, kind1_level, select_line as select_line_snap, select_line_score, W101_SET1, select_line_rule, shape_kind
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import finviz_patterns as fp
 def load(d):
@@ -74,6 +74,10 @@ def main(d):
                 i=int(np.flatnonzero(np.floor(X)==p["x1"])[0]); top=p["kind"]==2; sgn=1 if top else -1
                 body=np.minimum(Po,Pc) if top else np.maximum(Po,Pc); ly=line_from(O[id(p)]); g=sgn*(body-ly); reps=gaps_for(g,i)
                 add("bounces kinds 2,3 exact (original lines)", len(reps)==p["bounces"])
+                add("bounces exact, original lines, last 3 bars ignored, tol 9 (exp 128)", len(gaps_for(g[:197],i,tol=9))==p["bounces"])
+                if p["y1"]==p["y2"] and p["bounces"]>=2:
+                    sk=shape_kind(w,p); lab=[q["kind"] for q in w["patterns"] if 12<=q["kind"]<=15 and q["x1"]==p["x1"] and q["y1"]==p["y1"]]
+                    add("kinds 12-15: label present/absent and kind (exp 129)", (sk is None and not lab) or (sk is not None and lab==[sk]))
                 if len(reps)==p["bounces"] and len(reps)>=2:
                     t=X[np.array(reps)]; dd=np.diff(t); segs=[g[a:b+1].max() for a,b in zip(reps[:-1],reps[1:])]; Lx=600-X[i]
                     sy2.append(math.log(p["strength"])); sp2.append(COEF_POOLED@np.r_[1,len(reps),np.log(dd).sum(),np.sum(np.log(np.array(segs)+1)),np.log(Lx),abs(ly[-1]-ly[i])/Lx])

@@ -156,3 +156,14 @@ def select_line_rule(w, kind, L=15, K=8, minA=10, tol=5, max_cross=2, snap=True)
             if snap and half_grid_index(price[i],U)==half_grid_index(price[j],U): ly=np.full(200,(M-half_grid_index(price[i],U)*U/2)/pp)
             return (0,600-X[i],int(np.floor(X[i])),ly[-1])
     return None
+
+def shape_kind(w, p, T=16, Lmax=400):
+    """Exp. 129: kinds 12-15 for a flat kind 2/3 line p with >= 2 bounces. Labelled iff its level is within T px of the window's most
+    extreme body (highest body top for resistance, lowest body bottom for support) and its drawn length is <= Lmax px.
+    Kind = 12/13 (double top/bottom) for 2 bounces, 14/15 (multiple) for 3+. Returns kind or None."""
+    if p["kind"] not in (2,3) or p["y1"]!=p["y2"] or p["bounces"]<2: return None
+    M,m=w["patternsMaxRange"],w["patternsMinRange"]; pp=(M-m)/300; top=p["kind"]==2
+    o,c=np.array(w["open"],float),np.array(w["close"],float); lvl=M-(p["y1"]+0.5)*pp
+    d=((np.maximum(o,c).max()-lvl) if top else (lvl-np.minimum(o,c).min()))/pp
+    if d<=T and 600-p["x1"]<=Lmax: return (12 if top else 13)+(2 if p["bounces"]>=3 else 0)
+    return None

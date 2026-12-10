@@ -306,3 +306,15 @@ Approximate:
 - Strength R^2 on log strength (pooled formula, original lines) 0.607/0.570/0.551; with current-bar features 0.60 CV pooled.
 - Kind 1 choice 40.7/35.2/36.2; logit ceiling 43.7%.
 Not solved: the second shown line of a kind, the intraday strength effect, two-line pattern bounces, and which flat lines get kinds 12-15.
+
+## Session 6 continued (goal not met, continuing)
+
+### Exp 128 - bounce counting variants II
+Removing the kind 1 change as a common intraday factor makes sloped-line strength changes noisier (residual std 0.20 vs 0.09): no common horizontal factor in general. Bounces: merge by excursion relative to the line's max excursion, best 0.702; counting the line extended before x1 worse (i-20: 0.663); i..j only 0.745 and up to bar 198 0.746 (exact two-point lines).
+Ignoring the last bars (pooled 1858 lines): last 0 0.694, 1 0.707, 2 0.716, 3 0.721 (tol 9), 5 0.713, 8 0.691. A touch apparently needs a few later bars to count.
+Per set (validate.py, original lines, tol 9, last 3 bars ignored): 0.752 / 0.687 / 0.712 (was 0.741 / 0.667 / 0.658).
+
+### Exp 129 - which flat lines become kinds 12-15 (rules.shape_kind)
+190 flat kind 2/3 lines with >= 2 bounces, 55 labelled. Labelled levels sit at the window extreme: level minus most extreme body (highest body top for resistance, lowest body bottom for support) in px, labelled -8.3..15.2 vs others median 51.
+Rule: labelled iff that distance <= 16 px and drawn length <= 400 px; kind 12/13 for 2 bounces, 14/15 for 3+. Pooled tp 54, fp 4, fn 1 (0.974); status not needed. Grid-based thresholds (same U/2 level, within U/2, U/4) are worse (0.937-0.968); extreme after x1, or without bar 199, worse.
+Per set (presence and kind): 66/67 = 0.985, 43/46 = 0.935, 74/77 = 0.961. Errors: WFC labelled though 70 px from the window extreme (but extreme after its start), FBNC at 15.8 px not labelled, LFST/DXYZ start at the extreme bar and are not labelled, GOOS extreme is today's bar.
