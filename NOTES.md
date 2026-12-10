@@ -562,3 +562,7 @@ In detect: strength within x2 given a match 0.520/0.544/0.516/0.455 -> 0.523/0.5
 
 ### Exp 184 - touch representative and tail segment in strength (explore_srep.py, explore_stail.py; tol 10, merge 3; set 4 R^2)
 Representative bar of a touch cluster: closest 0.460, first 0.461, last 0.444, most extreme 0.456, least extreme 0.450, middle 0.457. Tail after the last touch (log length, log1p max excursion): 0.462 (train 0.478 -> 0.496), length only 0.459. No held-out gain; exp 183 form kept.
+
+### Exp 185 - bounce tolerance re-tuned on four sets (explore_bpx.py, 1442 pixel-identified lines)
+Grid tol 6-10 px, merge 2-12 bars, skip 2-3: best tol 7, merge 8, skip 3 0.746 (tol 9: 0.735; tol 8: 0.741).
+detect with tol 7: bounces given a match 0.809/0.775/0.771/0.735 -> 0.812/0.786/0.799/0.756 (sets 1/2/3/4); kinds 12-15 unchanged within one window per set.

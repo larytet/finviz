@@ -20,7 +20,7 @@ and `evaluate.py` runs on responses you collect yourself (check Finviz's terms b
    segment to the average slope (this is why channel lines start off-price).
 5. **Status** (-2..+2) is the distance of the last close from the line end at x = 600 on the intact side: > 50 px: +2, > 10: +1, >= -12: 0,
    >= -50: -1, else -2. Kind 1 uses the absolute distance.
-6. **Bounces** are clusters of bodies within about 9 px of the (original) line, merged when <= 8 bars apart, ignoring the last 3 bars.
+6. **Bounces** are clusters of bodies within about 7 px of the (original) line, merged when <= 8 bars apart, ignoring the last 3 bars.
 7. **Strength** of a line (approximate): log S = 10.401 - 2.466 n + 0.578 sum log(d_k) + 0.273 sum log(1 + e_k) - 0.528 log L - 1.440 |slope|
    (n touch clusters: bodies within 10 px of the line, merged when <= 3 bars apart; d_k their spacing in px, e_k the excursion between them,
    L the length in px). R^2 about 0.46 on held-out windows; a gradient-boosting measuring stick reaches 0.53.
@@ -44,7 +44,7 @@ and `evaluate.py` runs on responses you collect yourself (check Finviz's terms b
 | Line shown = Finviz's strongest line of that kind | 46.4% | 44.9% | 43.8% | 47.6% |
 | Line shown = one of Finviz's lines | 50.2% | 50.4% | 48.9% | 50.1% |
 | Given a matching line: status | 96.4% | 96.2% | 95.3% | 94.5% |
-| Given a matching line: bounces exact | 80.9% | 77.5% | 77.1% | 73.5% |
+| Given a matching line: bounces exact | 81.2% | 78.6% | 79.9% | 75.6% |
 | Given a matching line: strength within x2 | 52.3% | 56.0% | 55.2% | 48.3% |
 | Kind 1 level exact | 40.7% | 35.2% | 36.2% | 37.1% |
 | Kinds 12-15 identical | 93.4% | 92.7% | 90.4% | 91.9% |
