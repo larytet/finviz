@@ -35,7 +35,7 @@ BOUNCE_TOL_PX = 7.0        # exp. 208: a bounce is a body pivot (order >= 3 rela
 BOUNCE_BEYOND_PX = 10.0    # ... or up to 10 px beyond the line
 BOUNCE_MAJOR = (9.0, 20)   # ... major pivots (order >= 20) count up to 9 px on the intact side
 BOUNCE_PIVOT_ORDER = 3
-BOUNCE_NEW_BARS, BOUNCE_NEW_PX = 10, 15.0  # a new bounce needs > 10 bars and >= 15 px of excursion since the previous one
+BOUNCE_NEW_BARS, BOUNCE_NEW_PX = 10, 20.0  # exp 222: a new bounce needs > 10 bars after the last one and >= 20 px of excursion beyond both pivots
 STRENGTH_COEF = (7.482, -0.614, -1.796, -0.184, -0.117, 0.094, -1.499, -0.073)  # exp 218: c0, n, |slope|, log v, sum log(1+|touch gap|),
 #   sum log(1+pivot order), bars after the last touch / 60, last-bar gap / v (fit on sets 1-4)
 STRENGTH_TOUCH_TOL_PX = 10.0  # exp. 183: strength touches use a 10 px band and a 3-bar merge gap
@@ -259,8 +259,8 @@ def _alternation_runs(res_touches, sup_touches, res_anchor, sup_anchor, skip_las
 
 
 def _bounce_bars(gap, anchor, second):
-    """Exp. 208: body pivots near the line (gap > 0 on the intact side), anchor and second point always eligible; merged unless
-    more than 10 bars apart with an excursion of >= 15 px between them."""
+    """Exp. 208: body pivots near the line (gap > 0 on the intact side), anchor and second point always eligible; a pivot is a new
+    bounce if it is more than 10 bars after the last counted one and price moved >= 20 px further from the line in between (exp 222)."""
     n = len(gap)
     candidates = []
     for k in range(anchor, n):
@@ -282,9 +282,9 @@ def _bounce_bars(gap, anchor, second):
             candidates.append(k)
     bars = []
     for k in candidates:
-        if not bars or (k - last > BOUNCE_NEW_BARS and gap[last:k + 1].max() >= BOUNCE_NEW_PX):
+        last = bars[-1] if bars else None
+        if last is None or (k - last > BOUNCE_NEW_BARS and gap[last:k + 1].max() - max(gap[last], gap[k]) >= BOUNCE_NEW_PX):
             bars.append(k)
-        last = k
     return bars
 
 
@@ -364,7 +364,7 @@ def detect(open_, high, low, close) -> list[dict]:
         if strength is None or strength < MIN_LINE_STRENGTH:
             continue
         pivots[kind] = _bounce_bars(gap, line.anchor, line.second)  # exp. 208-209: also the kinds 4-11 bounce points
-        bounces = len(pivots[kind])
+        bounces = max(2, len(pivots[kind]))  # Finviz never reports fewer than 2
         touches[kind] = touch_clusters(gap, line.anchor)  # kinds 4-11 reporting (exp. 147)
         x1, y1, y2 = int(math.floor(X[line.anchor])), int(math.floor(line.drawn(line.x0) + 1e-9)), int(math.floor(line.drawn(CANVAS_WIDTH) + 1e-9))
         status = status_from_distance((c[-1] - y2) if kind == KIND_RESISTANCE else (y2 - c[-1]))
