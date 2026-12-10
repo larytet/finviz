@@ -620,3 +620,8 @@ Every structural rule holds out of sample. The exp 183 strength refit generalise
 H&S status = the usual px bands on the last close's distance from the right shoulder body (intact side below a top): 26/27 (y3 floor 25, head/LS 20, troughs/neckline 5-7). This field is solved.
 Rule search with the status filter added (head = window extreme at 90-100..150-160, LS prefix extreme with right order >= R1, RS suffix extreme with left order >= L2, status >= s): best Jaccard 0.111 (tp 12, fp 81, fn 15). Status does not separate the reported triples.
 H&S grade (1-3) vs shoulder asymmetry, shoulder depths, time asymmetry, neckline tilt, close vs RS, width (27 cases): no split (grade 1 widths 112-151, grade 2 79-141; asymmetries overlap). Not solved.
+
+### Exp 193 - second-line presence, more data (explore_second3.py, explore_second5.py, sets 1-4 full)
+With the exp 183 strength: thresholds, score gap and strength ratio all below "never" (0.737); GBM 0.735. Using Finviz's own first line (strength, bounces, status, x1, slope, flat, y2, other kind, kind 1) GBM 0.728 vs base 0.723.
+Two lines are shown for 35.4% of supports but 19.5% of resistances (falling resistances 13.9%, rising 29.9%). This is probably market state on the shared date rather than a rule.
+User note (2026-12-10 ~21:25Z): the backend is deterministic and the sample is large, so a function that fits almost all cases is probably the real one. Plan: search for exact fits on the simplest subsets instead of approximate models.
