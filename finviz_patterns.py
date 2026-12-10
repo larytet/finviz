@@ -71,9 +71,9 @@ def status_from_distance(intact_px: float) -> int:
     """Status from the distance of the last close to the line on the intact side (below resistance, above support)."""
     if intact_px > 50:
         return 2
-    if intact_px > 10:
+    if intact_px > 10.5:  # exp 223: symmetric inner band
         return 1
-    if intact_px >= -12:
+    if intact_px >= -10.5:
         return 0
     if intact_px >= -50:
         return -1
@@ -367,7 +367,8 @@ def detect(open_, high, low, close) -> list[dict]:
         bounces = max(2, len(pivots[kind]))  # Finviz never reports fewer than 2
         touches[kind] = touch_clusters(gap, line.anchor)  # kinds 4-11 reporting (exp. 147)
         x1, y1, y2 = int(math.floor(X[line.anchor])), int(math.floor(line.drawn(line.x0) + 1e-9)), int(math.floor(line.drawn(CANVAS_WIDTH) + 1e-9))
-        status = status_from_distance((c[-1] - y2) if kind == KIND_RESISTANCE else (y2 - c[-1]))
+        end = float(line.original(CANVAS_WIDTH))  # exp 223: unrotated, unrounded line end
+        status = status_from_distance((c[-1] - end) if kind == KIND_RESISTANCE else (end - c[-1]))
         rec = _record(kind, strength, status, bounces, x1, y1, 600, y2)
         records.append(rec)
         shown[kind] = (rec, line)

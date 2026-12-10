@@ -791,3 +791,12 @@ Merging: compare a candidate with the last counted bounce instead of the last ca
 Adopted: BOUNCE_NEW_PX = 20 relative to max(gap of both pivots), reference = last counted bounce, reported bounces = max(2, pivots).
 validate.py on Finviz's own lines (all kinds 2/3 incl. channel lines), sets 1/2/3/4: 0.791/0.788/0.803/0.760 -> 0.802/0.770/0.833/0.786 (pooled 0.780 -> 0.798); kinds 4-11 bounces 0.854/0.848/0.865/0.865 (unchanged pooled).
 End to end, sets 1/2/3/4: bounces given a match 0.847/0.791/0.856/0.822 (pooled 0.823 -> 0.830); strongest line 0.542/0.554/0.553/0.558 (pooled 1390 -> 1388); one of Finviz's lines 0.569/0.596/0.591/0.587; strength within x2 0.615/0.633/0.580/0.596; status 0.946/0.949/0.949/0.935; kinds 4-11 presence 0.704/0.677/0.706/0.711; kinds 12-15 0.944/0.927/0.933/0.938. Strength formula R^2 on the new pivots 0.649 (refit 0.650): kept.
+
+### Exp 223 - status: unrotated line end and a symmetric 10.5 px band (explore_status*.py; 3206 Finviz lines, 939 kind 1 levels)
+Status from the last close vs Finviz's drawn y2 with (-50, -12, 10, 50): 0.9545. 146 errors, all one class off and within a few px of a threshold (1 <-> 0: 55, 1 <-> 2: 56, 0 <-> -1: 25).
+Other distances, best thresholds each: open 0.850, body midpoint 0.918, previous close 0.784, % of line price 0.713, ATR units 0.869, close 0.9585. The last close in px stays.
+By line type: channel lines 0.927, flat lines 0.895, others 0.961. Distance to the unrotated, unrounded line end: 0.9607 (0.9623 with -50/-10.5/10.5/50; free optimum -52.2/-10.4/10.8/50.6 gives 0.9651).
+Kind 1 (absolute distance): inner threshold 10 -> 10.5 gives 0.9744 -> 0.9776.
+Live-price check: 135 of 143 windows with a status error become fully consistent with one common price shift (median 2 px, 0.21 of a mean daily move, 90th percentile 5.4 px), 130 of 138 multi-line windows. Consistent with status being computed from a live price that is not in the response (as for strength, exp 206), though the test is weak.
+Adopted: thresholds (-50, -10.5, 10.5, 50); kinds 2/3 status from line.original(600).
+End to end, status given a match, sets 1/2/3/4: 0.946/0.949/0.949/0.935 -> 0.965/0.958/0.946/0.939 (pooled 0.942 -> 0.949). Nothing else changes.
