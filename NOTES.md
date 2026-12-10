@@ -512,3 +512,7 @@ Wick (high for resistance, low for support) crossings between i and j (> 3 px, >
 Anchor bars spread over 0-160 (few after 160). Second points pile up on a few bars: 13 bars before the end 254 of 1442, 10 bars 104, 24 bars 115, 12 bars 51. The same spikes appear in all four sets, which were fetched on the same day.
 These are market-wide swing dates (all windows share the calendar), not part of the algorithm. Caveat for every measurement here: windows are cross-sectionally correlated, so the effective sample is smaller than the window count.
 Check (explore_mktj.py, 1101 strongest lines): my pair score picks those dates as often as Finviz does (j 13 / 10 / 24 bars back: mine 195 / 84 / 99, Finviz 169 / 80 / 96). The market calendar is not a hidden input to selection.
+
+### Exp 174 - strength residual vs line context (explore_sctx.py, explore_sstat.py, sets 1-4, 2305 lines)
+Residual of the fixed exp 69 formula by context: lines in a kinds 4-11 pattern -0.17 vs -0.28; in a shape (12-15) +0.02 vs -0.23; window with kind 1 -0.16 vs -0.38; two lines of the kind -0.32 vs -0.14; by status -2..+2: -1.00 / -0.71 / -0.56 / 0.00 / -0.19.
+Status looks strong, but after a refit it is absorbed by the base terms. Adding the close distance on each side, the broken flag, bars beyond the line, the trailing run beyond it and crossings after the last touch to the 5-term model (fit on sets 1-3): train R^2 0.473 -> 0.504, held-out set 4 0.422 -> 0.424. No gain.
