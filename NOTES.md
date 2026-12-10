@@ -709,3 +709,11 @@ detect end to end, bounces given a match, sets 1/2/3/4: 0.821/0.789/0.787/0.762 
 Alternation runs over the exp-208 bounce pivots of both lines instead of 8 px / 8-bar touch clusters: kinds 4-11 bounces 0.811/0.821/0.780/0.799 -> 0.854/0.855/0.855/0.872 (sets 1/2/3/4; pooled 0.801 -> 0.859 on 988 reported pairs).
 Single-line bounces on all of Finviz's lines (validate.py, original lines, including flat and channel lines): 0.752/0.687/0.712/0.688 (exp 128 rule) -> 0.791/0.788/0.803/0.760.
 Reporting (whether a valid pair is shown) with pivots: 0.875 -> 0.880 (0.888 with order 2), but end to end presence fell about 1 point, so reporting keeps the cluster touches. detect end to end, same two lines: bounces 126/143 -> 123/143 (3 cases, small sample); kept, given the 988-pair result.
+
+### Exp 210 - strength over the bounce pivots (explore_sfit_piv.py, explore_spiv_own*.py)
+Same formula shape, with the touch points taken from the exp-208 bounce pivots instead of 10 px / 3-bar clusters:
+- detect's matched lines (1279): R^2 0.543 -> 0.576 (both feature sets together 0.592);
+- pixel-identified lines with j known (1941): 0.520 -> 0.556;
+- Finviz's original lines without j (3111): 0.519 -> 0.511 (j is often in the last bars and is lost without it).
+Adopted with a cluster fallback when a line has < 2 pivots (otherwise 9 window-kinds lose their line): STRENGTH_COEF = (14.113, -2.774, 0.466, 1.191, -1.345, -1.524, 0.321).
+End to end, strength within x2 given a match, sets 1/2/3/4: 0.574/0.595/0.527/0.547 -> 0.598/0.555/0.570/0.567 (pooled 0.556 -> 0.573); median abs log error 0.607/0.558/0.636/0.609 -> 0.571/0.613/0.573/0.580. Other metrics unchanged within 1 window.

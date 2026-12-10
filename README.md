@@ -24,11 +24,12 @@ and `evaluate.py` runs on responses you collect yourself (check Finviz's terms b
    (the anchor and second point always qualify), lying within 7 px on the intact side (9 px for pivots of order >= 20) or up to
    10 px beyond the line. Pivots count as a new bounce only if more than 10 bars and at least 15 px of excursion separate them
    from the previous one (83% exact on Finviz's own lines, up from 74% for plain touch clusters).
-7. **Strength** of a line (approximate): log S = 13.376 - 2.695 n + 0.460 sum log(d_k) + 1.068 sum log(1 + e_k / v) - 1.201 log L
-   - 1.575 |slope| + 0.342 log(1 + t / v)  (n touch clusters: bodies within 10 px of the line, merged when <= 3 bars apart; d_k their
-   spacing in px; e_k the excursion between them and t the excursion after the last touch, both in units of v = the window's mean
-   absolute close-to-close move in px; L the length in px). Fit on all collected windows: R^2 about 0.54. A gradient-boosting
-   measuring stick with many more features reaches about the same. Twin ETFs (SPY / IVV, GLD / BAR) get near-identical strengths,
+7. **Strength** of a line (approximate): log S = 14.113 - 2.774 n + 0.466 sum log(d_k) + 1.191 sum log(1 + e_k / v) - 1.345 log L
+   - 1.524 |slope| + 0.321 log(1 + t / v)  (n = bounces, i.e. the bounce pivots of item 6; d_k their spacing in px; e_k the
+   excursion between consecutive pivots and t the excursion after the last one, both in units of v = the window's mean absolute
+   close-to-close move in px; L the length in px). Fit on all collected windows: R^2 about 0.58 on detect's lines, 0.56 on
+   Finviz's own lines. A gradient-boosting measuring stick with many more features reaches about the same. Twin ETFs (SPY / IVV,
+   GLD / BAR) get near-identical strengths,
    so the remaining error is a missing input, not noise. Same-day refetches change strengths by exact small fractions
    (48/49, 9/10, 16/15, ...), so part of the score is a price distance counted in ticks from a live price that the response
    does not carry (patterns are cached; NOTES.md exp 206).
@@ -50,10 +51,10 @@ and `evaluate.py` runs on responses you collect yourself (check Finviz's terms b
 |---|---|---|---|---|
 | Price range exact | 99.0% | 99.5% | 99.6% | 99.6% |
 | Line shown = Finviz's strongest line of that kind | 49.1% | 46.5% | 44.1% | 48.2% |
-| Line shown = one of Finviz's lines | 52.7% | 52.6% | 48.9% | 50.7% |
+| Line shown = one of Finviz's lines | 52.7% | 52.9% | 48.9% | 50.7% |
 | Given a matching line: status | 96.2% | 95.8% | 95.3% | 94.8% |
 | Given a matching line: bounces exact | 86.9% | 87.9% | 84.9% | 82.0% |
-| Given a matching line: strength within x2 | 57.4% | 59.5% | 52.7% | 54.7% |
+| Given a matching line: strength within x2 | 59.8% | 55.5% | 57.0% | 56.7% |
 | Kind 1 level exact | 40.7% | 35.2% | 36.2% | 38.5% |
 | Kinds 12-15 identical | 94.1% | 93.8% | 91.1% | 93.0% |
 | Kinds 4-11 kind from Finviz's own lines (validate.py) | 100% | 100% | 100% | 99.5% |
