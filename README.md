@@ -24,11 +24,13 @@ and `evaluate.py` runs on responses you collect yourself (check Finviz's terms b
    (the anchor and second point always qualify), lying within 7 px on the intact side (9 px for pivots of order >= 20) or up to
    10 px beyond the line. Pivots count as a new bounce only if more than 10 bars and at least 15 px of excursion separate them
    from the previous one (83% exact on Finviz's own lines, up from 74% for plain touch clusters).
-7. **Strength** of a line (approximate): log S = 14.113 - 2.774 n + 0.466 sum log(d_k) + 1.191 sum log(1 + e_k / v) - 1.345 log L
-   - 1.524 |slope| + 0.321 log(1 + t / v)  (n = bounces, i.e. the bounce pivots of item 6; d_k their spacing in px; e_k the
-   excursion between consecutive pivots and t the excursion after the last one, both in units of v = the window's mean absolute
-   close-to-close move in px; L the length in px). Fit on all collected windows: R^2 about 0.58 on detect's lines, 0.56 on
-   Finviz's own lines. A gradient-boosting measuring stick with many more features reaches about the same. Twin ETFs (SPY / IVV,
+7. **Strength** of a line (approximate), a power law over the bounce pivots of item 6:
+   S = exp(13.067 - 2.371 n) * prod(e_k / v) * prod(sqrt(d_k)) * L^-1.314 * exp(-1.438 |slope|) * t^0.305 * v^-0.082,
+   with n the number of pivots, e_k the excursion (px, at least 1) between consecutive pivots, d_k their spacing (px), t the
+   excursion after the last pivot (px, at least 1), v the window's mean absolute close-to-close move (px) and L the length (px).
+   So each bounce contributes (depth of the pullback before it in typical daily moves) x sqrt(distance from the previous one).
+   R^2 about 0.59 on log strength over all collected windows (exponents 1 and 1/2 fixed; free exponents give the same fit).
+   A gradient-boosting measuring stick with many more features reaches about the same. Twin ETFs (SPY / IVV,
    GLD / BAR) get near-identical strengths,
    so the remaining error is a missing input, not noise. Same-day refetches change strengths by exact small fractions
    (48/49, 9/10, 16/15, ...), so part of the score is a price distance counted in ticks from a live price that the response
@@ -54,7 +56,7 @@ and `evaluate.py` runs on responses you collect yourself (check Finviz's terms b
 | Line shown = one of Finviz's lines | 52.7% | 52.9% | 48.9% | 50.7% |
 | Given a matching line: status | 96.2% | 95.8% | 95.3% | 94.8% |
 | Given a matching line: bounces exact | 86.9% | 87.9% | 84.9% | 82.0% |
-| Given a matching line: strength within x2 | 59.8% | 55.5% | 57.0% | 56.7% |
+| Given a matching line: strength within x2 | 60.8% | 60.2% | 57.4% | 55.4% |
 | Kind 1 level exact | 40.7% | 35.2% | 36.2% | 38.5% |
 | Kinds 12-15 identical | 94.1% | 93.8% | 91.1% | 93.0% |
 | Kinds 4-11 kind from Finviz's own lines (validate.py) | 100% | 100% | 100% | 99.5% |

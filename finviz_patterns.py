@@ -36,7 +36,7 @@ BOUNCE_BEYOND_PX = 10.0    # ... or up to 10 px beyond the line
 BOUNCE_MAJOR = (9.0, 20)   # ... major pivots (order >= 20) count up to 9 px on the intact side
 BOUNCE_PIVOT_ORDER = 3
 BOUNCE_NEW_BARS, BOUNCE_NEW_PX = 10, 15.0  # a new bounce needs > 10 bars and >= 15 px of excursion since the previous one
-STRENGTH_COEF = (14.113, -2.774, 0.466, 1.191, -1.345, -1.524, 0.321)  # exp 210: bounce pivots, fit on detect's matched lines, sets 1-4
+STRENGTH_COEF = (13.067, -2.371, -1.314, -1.438, 0.305, -0.082)  # exp 211: c0, n, log L, |slope|, log tail, log v (fit on sets 1-4)
 STRENGTH_TOUCH_TOL_PX = 10.0  # exp. 183: strength touches use a 10 px band and a 3-bar merge gap
 STRENGTH_TOUCH_GAP_BARS = 3
 MIN_LINE_STRENGTH = 100.0  # exp. 131: weaker lines are not shown
@@ -169,8 +169,9 @@ def _select_line(body, top, price, unit, high_range, px_per_price):
 
 
 def _line_strength(gap, line, anchor, typical_move):
-    """exp. 195 formula on the original line: touches, their spacing, the excursions between them and after the last touch
-    (in units of the window's mean absolute close-to-close move in px), length and slope."""
+    """Exp. 211 power form over the bounce pivots: S = exp(c0 + c1 n) * prod(e_k / v) * prod(sqrt(d_k)) * L^c4 * exp(c5 |slope|)
+    * t^c6 * v^c7, with e_k the excursion (px, >= 1) between consecutive pivots, d_k their spacing (px), t the excursion after the
+    last pivot (px, >= 1), v the window's mean absolute close-to-close move (px) and L the length (px)."""
     reps = _bounce_bars(gap, anchor, line.second)  # exp. 210: the bounce pivots (exp. 208)
     if len(reps) < 2:  # fallback: touch clusters
         reps = touch_clusters(gap, anchor, tol=STRENGTH_TOUCH_TOL_PX, merge_bars=STRENGTH_TOUCH_GAP_BARS)
@@ -178,12 +179,12 @@ def _line_strength(gap, line, anchor, typical_move):
     if len(reps) < 2:
         return None
     spacing = np.diff(X[np.array(reps)])
-    excursions = np.array([max(gap[a:b + 1].max(), 0.0) for a, b in zip(reps[:-1], reps[1:])]) / typical_move
-    tail = max(gap[reps[-1]:].max(), 0.0) / typical_move
+    excursions = np.array([max(gap[a:b + 1].max(), 1.0) for a, b in zip(reps[:-1], reps[1:])])
+    tail = max(gap[reps[-1]:].max(), 1.0)
     slope = abs(line.original(CANVAS_WIDTH) - line.original(X[anchor])) / length
     c = STRENGTH_COEF
-    return math.exp(c[0] + c[1] * len(reps) + c[2] * np.log(spacing).sum() + c[3] * np.log1p(excursions).sum()
-                    + c[4] * math.log(length) + c[5] * slope + c[6] * math.log1p(tail))
+    return math.exp(c[0] + c[1] * len(reps) + np.log(excursions / typical_move).sum() + 0.5 * np.log(spacing).sum()
+                    + c[2] * math.log(length) + c[3] * slope + c[4] * math.log(tail) + c[5] * math.log(typical_move))
 
 
 def _classify(res, sup):

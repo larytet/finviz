@@ -717,3 +717,9 @@ Same formula shape, with the touch points taken from the exp-208 bounce pivots i
 - Finviz's original lines without j (3111): 0.519 -> 0.511 (j is often in the last bars and is lost without it).
 Adopted with a cluster fallback when a line has < 2 pivots (otherwise 9 window-kinds lose their line): STRENGTH_COEF = (14.113, -2.774, 0.466, 1.191, -1.345, -1.524, 0.321).
 End to end, strength within x2 given a match, sets 1/2/3/4: 0.574/0.595/0.527/0.547 -> 0.598/0.555/0.570/0.567 (pooled 0.556 -> 0.573); median abs log error 0.607/0.558/0.636/0.609 -> 0.571/0.613/0.573/0.580. Other metrics unchanged within 1 window.
+
+### Exp 211 - strength as a pure power law over the pivots (explore_sunits.py, 1280 detect-matched lines)
+Unit of the excursions in the log(1 + e/u) form: v 0.577, 0.5 v 0.581, 2 v 0.571, mean true range 0.565, px 0.541, ATR14 0.514, % of price 0.504. Pure logs, log(e/v) without the 1 +: 0.585. With e_k and the tail in px (floored at 1) plus (n-1) log v and log v terms, free fit 0.589: sum log e 1.09, (n-1) log v -0.80, sum log d 0.42, log t 0.30, log L -1.27, slope -1.41.
+Pinning the exponents: sum log e = 1 -> 0.5885; plus (n-1) log v = -1 -> 0.5863; plus sum log d = 0.5 -> 0.5863; plus log L = -1 -> 0.583; log t = 0.5 -> 0.579.
+Adopted: S = exp(13.067 - 2.371 n) * prod(e_k / v) * prod(sqrt(d_k)) * L^-1.314 * exp(-1.438 |slope|) * t^0.305 * v^-0.082. Each bounce multiplies the score by (pullback depth in typical moves) x sqrt(spacing in px) / 10.7.
+End to end, strength within x2, sets 1/2/3/4: 0.598/0.555/0.570/0.567 -> 0.608/0.602/0.574/0.554 (pooled 0.573 -> 0.578); median abs log error 0.583/0.608/0.565/0.560.
