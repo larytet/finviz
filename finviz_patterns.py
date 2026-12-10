@@ -29,7 +29,7 @@ SECOND_MIN_ORDER = 3       # ... and a body extreme for >= 3 bars on both sides 
 CROSS_TOL_PX = 3.0
 TOUCH_TOL_PX = 8.0
 TOUCH_GAP_BARS = 8
-PAIR_WEIGHTS = (-1.573, -0.664, 0.768, 1.775, 0.437, 0.672, 1.861, -5.4, 3.333)  # exp 207: top-1 search on sets 1-4
+PAIR_WEIGHTS = (-1.982, -0.631, 0.806, 1.42, 0.424, 0.672, 1.489, -4.32, 3.166, 0.405)  # exp 212: top-1 search on sets 1-4 (last: log strength)
 CHANNEL_SLOPE_DIFF = 0.1   # px/px: below this the resistance/support pair is a channel and both get the average slope
 BOUNCE_TOL_PX = 7.0        # exp. 208: a bounce is a body pivot (order >= 3 relative to the line) within 7 px on the intact side
 BOUNCE_BEYOND_PX = 10.0    # ... or up to 10 px beyond the line
@@ -126,10 +126,25 @@ class _Line:
         return self.drawn_y0 + self.drawn_slope * (np.asarray(x, float) - self.x0)
 
 
-def _select_line(body, top, price, unit, high_range, px_per_price):
-    """Best (anchor, second point) pair by the exp. 104 linear score; half-gridline snapping makes the line flat."""
+def _log_strength(gap, anchor, second, typical_move, slope):
+    """Log of the exp. 211 strength over the bounce pivots; None with fewer than 2 pivots."""
+    reps = _bounce_bars(gap, anchor, second)
+    if len(reps) < 2:
+        return None
+    spacing = np.diff(X[np.array(reps)])
+    excursions = np.array([max(gap[a:b + 1].max(), 1.0) for a, b in zip(reps[:-1], reps[1:])])
+    tail = max(gap[reps[-1]:].max(), 1.0)
+    c = STRENGTH_COEF
+    return (c[0] + c[1] * len(reps) + np.log(excursions / typical_move).sum() + 0.5 * np.log(spacing).sum()
+            + c[2] * math.log(CANVAS_WIDTH - X[anchor]) + c[3] * abs(slope) + c[4] * math.log(tail) + c[5] * math.log(typical_move))
+
+
+def _select_line(body, top, price, unit, high_range, px_per_price, typical_move):
+    """Best (anchor, second point) pair by the exp. 212 linear score (exp. 104 features plus the log strength of the candidate);
+    candidate lines run through the integer pixel points of both bodies (exp. 161); half-gridline snapping makes the line flat."""
     sign = 1 if top else -1
     pixel_body = np.floor(body)  # exp. 163: swings are measured on integer pixel rows (ties count as not exceeded)
+    pixel_x = np.floor(X)
     orders = [extremity(pixel_body, k, top) for k in range(WINDOW_BARS)]
     anchors = [k for k in range(WINDOW_BARS) if min(orders[k]) >= ANCHOR_MIN_ORDER]
     seconds = [k for k in range(WINDOW_BARS - SECOND_RECENT_BARS, WINDOW_BARS)
@@ -144,24 +159,29 @@ def _select_line(body, top, price, unit, high_range, px_per_price):
             if level_i == level_j:
                 y0 = (high_range - level_i * unit / 2) * px_per_price
                 slope, flat = 0.0, True
+                line = np.full(WINDOW_BARS, y0)
             else:
-                y0 = body[i]
-                slope, flat = (body[j] - body[i]) / (X[j] - X[i]), False
-            line = y0 + slope * (X - X[i])
+                slope, flat = (pixel_body[j] - pixel_body[i]) / (pixel_x[j] - pixel_x[i]), False
+                line = pixel_body[i] + slope * (pixel_x - pixel_x[i])
             gap = sign * (body - line)
             crossed_before = int((gap[i + 1:j] < -CROSS_TOL_PX).sum())
             crossed_after = int((gap[j + 1:] < -CROSS_TOL_PX).sum())
-            touches = len(touch_clusters(gap, i))
+            near = np.flatnonzero(np.abs(gap[i:]) <= 8) + i
+            touches = 1 + int((np.diff(near) > 8).sum()) if len(near) else 0
+            log_s = _log_strength(gap, i, j, typical_move, slope)
             score = (w[0] * math.log1p(crossed_before) + w[1] * math.log1p(crossed_after) + w[2] * touches
                      + w[3] * (CANVAS_WIDTH - X[i]) / CANVAS_WIDTH + w[4] * math.log1p(min(orders[i])) + w[5] * math.log1p(orders[i][0])
-                     + w[6] * math.log1p(orders[j][1]) + w[7] * (WINDOW_BARS - 1 - j) / 60 + w[8] * (j - i) / 200)
+                     + w[6] * math.log1p(orders[j][1]) + w[7] * (WINDOW_BARS - 1 - j) / 60 + w[8] * (j - i) / 200
+                     + w[9] * (log_s if log_s is not None else -5.0))
             if best is None or score > best[0]:
-                best = (score, i, j, y0, slope, flat)
+                best = (score, i, j, flat, line[i] if flat else None)
     if best is None:
         return None
-    _, i, j, y0, slope, flat = best
-    line = _Line(KIND_RESISTANCE if top else KIND_SUPPORT, i, j, y0, slope, flat)
-    if not flat:  # exp. 161: Finviz draws the line through the integer pixel points (floor x, floor y) of anchor and second point
+    _, i, j, flat, level = best
+    if flat:
+        line = _Line(KIND_RESISTANCE if top else KIND_SUPPORT, i, j, level, 0.0, True)
+    else:  # exp. 161: Finviz draws the line through the integer pixel points (floor x, floor y) of anchor and second point
+        line = _Line(KIND_RESISTANCE if top else KIND_SUPPORT, i, j, body[i], 0.0, False)
         line.x0, line.y0 = math.floor(X[i]), math.floor(body[i])
         line.slope = (math.floor(body[j]) - line.y0) / (math.floor(X[j]) - line.x0)
         line.drawn_y0, line.drawn_slope = line.y0, line.slope
@@ -303,12 +323,13 @@ def detect(open_, high, low, close) -> list[dict]:
     if level is not None:
         records.append(_record(KIND_LEVEL, None, status_from_distance(abs(c[-1] - level)), 0, 0, level, 600, level))
 
+    typical_move = max(float(np.abs(np.diff(c)).mean()), 1e-6)  # exp. 195: mean |close-to-close| move in px
     lines = {}
     for kind in (KIND_RESISTANCE, KIND_SUPPORT):
         top = kind == KIND_RESISTANCE
         body = np.minimum(o, c) if top else np.maximum(o, c)
         price = high_range - body / px_per_price
-        line = _select_line(body, top, price, unit, high_range, px_per_price)
+        line = _select_line(body, top, price, unit, high_range, px_per_price, typical_move)
         if line is not None:
             lines[kind] = (line, body)
 
@@ -322,7 +343,6 @@ def detect(open_, high, low, close) -> list[dict]:
                 line.drawn_slope = average
 
     shown, touches, pivots = {}, {}, {}
-    typical_move = max(float(np.abs(np.diff(c)).mean()), 1e-6)  # exp. 195: mean |close-to-close| move in px
     for kind, (line, body) in lines.items():
         sign = 1 if kind == KIND_RESISTANCE else -1
         gap = sign * (body - line.original(X))

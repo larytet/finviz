@@ -723,3 +723,10 @@ Unit of the excursions in the log(1 + e/u) form: v 0.577, 0.5 v 0.581, 2 v 0.571
 Pinning the exponents: sum log e = 1 -> 0.5885; plus (n-1) log v = -1 -> 0.5863; plus sum log d = 0.5 -> 0.5863; plus log L = -1 -> 0.583; log t = 0.5 -> 0.579.
 Adopted: S = exp(13.067 - 2.371 n) * prod(e_k / v) * prod(sqrt(d_k)) * L^-1.314 * exp(-1.438 |slope|) * t^0.305 * v^-0.082. Each bounce multiplies the score by (pullback depth in typical moves) x sqrt(spacing in px) / 10.7.
 End to end, strength within x2, sets 1/2/3/4: 0.598/0.555/0.570/0.567 -> 0.608/0.602/0.574/0.554 (pooled 0.573 -> 0.578); median abs log error 0.583/0.608/0.565/0.560.
+
+### Exp 212 - candidate strength in the pair score (explore_selpiv.py, explore_selpiv2.py; 2511 window-kinds, sets 1-4)
+Candidates rebuilt as in detect but with pixel-point lines (floor x, floor y of both bodies) for scoring; Finviz's strongest line is a candidate in 0.811.
+Top-1: exp-207 weights 0.4747; refit of the 9 weights 0.4783; argmax of the exp-211 strength alone 0.150 (old formula: 0.032, exp 168); + pivot count 0.4807; + log strength 0.4958 -> 0.4962 after refinement; + both 0.4843 (local search).
+PAIR_WEIGHTS = (-1.982, -0.631, 0.806, 1.42, 0.424, 0.672, 1.489, -4.32, 3.166, 0.405), the last for the candidate's log strength (-5 with < 2 pivots); _select_line now scores the pixel-point line.
+End to end, sets 1/2/3/4: strongest line 0.491/0.465/0.441/0.482 -> 0.507/0.476/0.466/0.507 (pooled 0.473 -> 0.494); one of Finviz's lines 0.527/0.529/0.489/0.507 -> 0.540/0.526/0.506/0.535; kinds 4-11 presence 0.676/0.672/0.674/0.658 -> 0.690/0.677/0.691/0.668; bounces given a match 0.876/0.879/0.835/0.827; strength within x2 0.597/0.563/0.562/0.544 (more, harder lines matched).
+With the improved strength formula, selection and strength are partly the same function: Finviz plausibly shows high-strength lines, and the old formula was too poor to show it.
