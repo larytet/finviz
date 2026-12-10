@@ -767,3 +767,14 @@ Structural free fit: sum log e 1.37, (n-1) log v -1.13, log t 0.95, log m -1.34,
 Adopted: log S = 7.482 - 0.614 n + sum log(e_k/v) + log(t/m) - 1.796 |slope| - 0.184 log v - 0.117 sum log(1+|g_k|) + 0.094 sum log(1+o_k) - 1.499 a/60 - 0.073 g_last/v. The spacing between touches and the length drop out once t/m is in.
 Pair weights re-searched (strength weight 0.405 -> 0.759): top-1 among candidates 0.4934 -> 0.5106.
 End to end, sets 1/2/3/4: strongest line 0.522/0.490/0.473/0.526 (pooled 1253 -> 1278 of 2511); one of Finviz's lines 0.554/0.537/0.515/0.550; strength within x2 0.663/0.686/0.618/0.628 (was 0.604/0.615/0.558/0.560); median abs log error 0.45-0.52; kinds 4-11 presence 0.714/0.698/0.695/0.688; bounces 0.882/0.887/0.853/0.834; kinds 12-15 0.944/0.938/0.911/0.932.
+
+### Exp 219 - second residual screen (explore_sresid2.py, explore_svar4.py)
+After exp 218 (residual std 0.87): bodies beyond the line after the anchor (sum, px) R^2 gain 0.024, crossings after j 0.016, bars beyond after the last pivot 0.016, last-bar volume / mean -0.074 Spearman (gain 0.007). Last bar's close/open/wick distances, last move, position of the largest excursion: <= 0.006.
+Free regression: + log1p(beyond / v) 0.675 -> 0.684 (sets 1-3 -> 4: 0.618 -> 0.631); + log1p crossings after 0.678; + last-bar volume 0.677; all three 0.688 / 0.634. In the fixed-exponent form the beyond term adds only 0.003 (0.6748 -> 0.6777). Not adopted.
+
+### Exp 220 - crossing tolerance in the pair score (explore_selerr.py, explore_selcross*.py, explore_selgbm2.py)
+Error analysis of selection misses: Finviz's chosen lines have more "crossings" before j than our picks, so the 3 px crossing threshold counts touches as breaks.
+Crossing = body more than T px beyond the line, top-1 among candidates (weights refit each time): T 3 0.5106, 6 0.5333, 10 0.5564, 15 0.5436; close-based crossings 0.5213; summed depth beyond the line 0.4962. Separate thresholds before / after j: best Tb 10 with any Ta (10/12 0.5571, 10/10 0.5564). Adopted T = 10 for both.
+PAIR_WEIGHTS = (-2.224, -0.581, 0.395, 1.062, 0.445, 0.741, 1.563, -4.104, 3.166, 0.759).
+End to end, sets 1/2/3/4: strongest line 0.545/0.548/0.545/0.564 (pooled 1278 -> 1390 of 2511, 0.554); one of Finviz's lines 0.574/0.593/0.581/0.590; status 0.943/0.949/0.948/0.935; bounces 0.855/0.836/0.837/0.796 and strength within x2 0.615/0.645/0.560/0.591 (both lower because harder lines are now matched); kinds 4-11 presence 0.704/0.677/0.706/0.711; kinds 12-15 0.951/0.932/0.933/0.939.
+Strength refit on the new matched population (explore_svar4.py): exp-218 form free R^2 0.650; + log1p(beyond / v) 0.656; all three extra terms 0.657. Gains too small to adopt.
