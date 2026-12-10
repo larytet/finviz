@@ -29,3 +29,29 @@ Scripts live in research/ and run on the ML node venv (numpy 2.0.2, scipy 1.13.1
 | 16 | Strength (log) vs line geometry features, GBM grouped 5-fold CV | R^2 0.57; bounces dominate (corr 0.65); ~x3 per extra bounce |
 | 17 | Strength vs volume, price, dollar range (partial corr after bounces + log L) | all abs < 0.06: volume plays no role |
 | 18 | log strength ~ bounces + log L (linear) | R^2 0.48 |
+| 19 | log strength vs touch spacing (touches from exp. 15, 518 lines where bounce count matches) | n + sum log(gap px): R^2 0.51; product of gaps corr 0.69 |
+| 20 | Window-level factor in strength? corr with other lines' strength in the same window | -0.08: none; strength is line-specific |
+| 21 | Residual vs start position x1 (history before window?) | flat (resid std ~1.05 everywhere): no |
+| 22 | Bounce amplitude (max gap between consecutive touches) | best linear model R^2 0.59 in-sample (see formula below); GBM CV 0.63 = ceiling with these features |
+| 23 | Kinds 4-11 from the component slopes (pixel slope, up = positive) and end/start width ratio | 206/206 with the rule below; parallel tolerance anywhere in 0.02-0.08 |
+| 24 | Which converging/parallel res+sup pairs are reported | 206 reported, 122 not; reported pairs start closer (median abs(x1-x3) 133 vs 271 px); depth-3 tree 80% (base 63%). Not solved |
+| 25 | Two-line bounces vs component bounces / overlap touch counts | best ceil((bA+bB)/2) 51%. Not solved |
+| 26 | Kind 1 level = argmax of a 1-D vote (closes, bodies, high-low ranges, pivots; several tolerances and start bars) | <= 7% within 3 px. Not the rule |
+| 27 | Kind 1 level quantisation | 103/221 levels are multiples of 5 px (20% expected), y=150 (midline) 21 times. A coarse 5 px bin step plus refinement; not solved |
+| 28 | Candidate generator (body swings, 2-point lines, x = bar*600/199, <= 5 body bars crossing by > 3 px) | recall of Finviz's strongest line per kind 495/552 = 89.7% (old: 75.4%) |
+| 29 | Top-1 selection by score | strength proxy (exp. 22) 18.8% best (swing k=3); touches*length 10%; length 3%. Not solved |
+
+## Best formulas so far
+
+- Canvas: x(bar) = bar * 600/199, line start x1 = floor(x(start bar)), y = (max - price) * 300 / (max - min) with nice_range. x1 rule 717/717.
+- Sloped line start: y1 = floor(pixel of open or close of the start bar) for 76% of sloped lines; horizontal lines are levels, not anchored.
+- Status (kinds 2, 3): signed px of last close from the line at x = 600, intact side positive; >50: +2, >10: +1, >=-12: 0, >=-50: -1, else -2. 688/717 = 96.0%.
+- Status (kind 1): same bands on abs(close_px - level). 216/221 = 97.7%.
+- Status (kinds 4-11) = min(status of the two lines). 206/206.
+- Strength (kinds 4-11) = sqrt(strength_res * strength_sup). 206/206.
+- Kind (4-11), with sr, ss = slopes of resistance and support (pixel, up positive), w0/w1 = gap at later start / at x=600:
+  both 0 -> 11; abs(sr-ss) <= 0.04 -> 9 if up, 10 if down; sr == 0 -> 6; ss == 0 -> 7; both up -> 4; both down -> 5; sr < 0 < ss -> 8. Diverging pairs never reported. 206/206.
+- Bounces (kinds 2, 3): clusters of body bars (max(o,c) for resistance, min for support) within 8 px of the line from x1, clusters merged if <= 8 bars apart. 518/717 = 72.2% exact, MAE 0.32.
+- Strength (kinds 2, 3), approximate: log S = 11.817 - 3.072 n + 0.741 sum_k log(d_k) + 0.347 sum_k log(1 + e_k) - 0.757 log L - 1.619 abs(slope)
+  n = touches, d_k = px between consecutive touches, e_k = max px distance of the body from the line between touches k and k+1, L = 600 - x1, slope = dy/dx px.
+  In-sample R^2 0.59 on 518 lines (log strength std 1.57). Multiplicative per touch, about x3 per extra touch. Volume plays no role.
