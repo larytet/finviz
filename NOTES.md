@@ -410,3 +410,7 @@ Own touches counted as separate bounces only when a touch of the opposite shown 
 
 ### Exp 149 - selection misses and chains
 Inspection of misses shows chain cases where Finviz takes the later segment (anchor = my second point). Moving forward along the chain when the next segment scores within delta of the best: delta 0 0.445 (no change), 0.5 0.437, 1 0.427, 2 0.396. The long segment is right as often as the later one: no rule.
+
+### Exp 150 - grade (strength 1-3) of kinds 12-15 (46 shapes with >= 2 touch clusters; explore_grade.py)
+Not monotone in base-line strength. Medians by grade 1/2/3 (n 2/13/31): trough depth between first and last touch 160/148/72 px; last close distance from the level 181/84/46 px.
+Depth in px separates best: <= 116 px all grade 3 except 2; deeper mostly 2 (two grade-1 at 157/163 px). Rule grade = 3 if depth <= 120 px else 2: 37/46 = 0.80. Depth in % of price separates worse.

@@ -296,7 +296,9 @@ def detect(open_, high, low, close) -> list[dict]:
             distance = ((extreme - level_price) if top else (level_price - extreme)) * px_per_price
             if distance <= SHAPE_EXTREME_PX and CANVAS_WIDTH - x1 <= SHAPE_MAX_LENGTH_PX:
                 shape = (12 if top else 13) + (2 if bounces >= 3 else 0)
-                grade = 1 if strength < 700 else 2 if strength < 1100 else 3
+                reps = touch_clusters(gap, line.anchor)
+                depth = gap[reps[0]:reps[-1] + 1].max() if len(reps) >= 2 else 0.0
+                grade = 3 if depth <= 120 else 2  # exp. 150: grade from the depth (px) between the first and last touch, 37/46
                 records.append(_record(shape, grade, status, bounces, x1, y1, 600, y2))
 
     if len(shown) == 2:  # kinds 4-11: exact composition rules
