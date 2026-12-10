@@ -831,3 +831,6 @@ Volume (log volume minus the window mean) at the anchor, at j, mean over the bou
 
 ### Exp 229 - the live-price factor as a distance term (explore_svar6.py; detect-matched lines)
 Added to the free exp-218 regression (R^2 0.6430): log max(close distance from the line end, 1) 0.6471 (coef +0.13); with floor 0.5 0.6475; log(1+|d|) 0.6434; d/v 0.6430; log max(last body gap, 1) 0.6453; a broken-line flag (close beyond the line) 0.6480 (coef -0.46). None is the missing factor; the intraday tick-distance factor of exp 206 is not visible in the served bars.
+
+### Exp 230 - suppressing our extra kind 2/3 lines (explore_pres2.py)
+Our shown lines: 2628 window-kinds, Finviz shows none of that kind in 123. Medians with vs without a Finviz line: strength 1636 vs 570, pivots 3 vs 2, |slope| 0.22 vs 0.37, j age 22 vs 31, j - i 110 vs 83; crossings and last gap equal. A single threshold on any of these (strength, crossings, last gap, j age, span, pivots, slope, v) does not beat always showing (0.9532).

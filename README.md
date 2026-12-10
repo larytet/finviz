@@ -12,7 +12,7 @@ and `evaluate.py` runs on responses you collect yourself (check Finviz's terms b
 2. **Canvas.** 600 x 300 px. Bar b sits at x = b * 600 / 199; x1 = floor(x of the start bar). Price maps to y = (max - price) * 300 / (max - min), where
    max / min are the window's high / low rounded outwards to the gridline unit (1, 2, 5 or 10 x 10^n of one tenth of the span). Coordinates are floors.
 3. **Lines (kind 2 resistance, 3 support) are built on candle bodies** (max(open, close) for resistance, min for support) through two points: an older
-   major swing (extreme for >= 7 bars on both sides) and a recent swing in the last 60 bars. Crossings between the points are tolerated;
+   major swing (extreme for >= 7 bars on both sides) and a recent swing in the last 80 bars. Crossings between the points are tolerated;
    a body counts as a crossing only when it lies more than 10 px beyond the line.
    The line runs through the integer pixel points (floor x, floor y) of the two bodies and is extrapolated to x = 600 (91% of lines
    reproduce y2 exactly this way). If both points round to the same half-gridline the line is flat at that level.
@@ -63,14 +63,14 @@ and `evaluate.py` runs on responses you collect yourself (check Finviz's terms b
 | Piece | Set 1 | Set 2 | Set 3 | Set 4 |
 |---|---|---|---|---|
 | Price range exact | 99.0% | 99.5% | 99.6% | 99.6% |
-| Line shown = Finviz's strongest line of that kind | 54.2% | 55.4% | 55.3% | 55.8% |
-| Line shown = one of Finviz's lines | 56.9% | 59.6% | 59.1% | 58.7% |
-| Given a matching line: status | 96.5% | 95.8% | 94.6% | 93.9% |
-| Given a matching line: bounces exact | 84.7% | 79.1% | 85.6% | 82.2% |
-| Given a matching line: strength within x2 | 61.5% | 63.3% | 58.0% | 59.6% |
+| Line shown = Finviz's strongest line of that kind | 55.4% | 55.4% | 55.5% | 57.9% |
+| Line shown = one of Finviz's lines | 58.2% | 60.7% | 59.1% | 60.3% |
+| Given a matching line: status | 96.9% | 95.9% | 94.9% | 94.3% |
+| Given a matching line: bounces exact | 83.5% | 79.5% | 85.3% | 81.7% |
+| Given a matching line: strength within x2 | 60.1% | 62.1% | 57.1% | 60.0% |
 | Kind 1 level exact | 40.7% | 35.2% | 36.2% | 38.5% |
-| Kinds 12-15 identical | 94.4% | 92.7% | 93.3% | 93.8% |
-| Kinds 4-11 present in both or neither (end to end) | 70.4% | 67.7% | 70.6% | 71.1% |
+| Kinds 12-15 identical | 94.4% | 93.2% | 92.9% | 93.9% |
+| Kinds 4-11 present in both or neither (end to end) | 69.7% | 68.8% | 71.6% | 72.0% |
 | Kinds 4-11 kind from Finviz's own lines (validate.py) | 100% | 100% | 100% | 99.5% |
 | Kinds 4-11 bounces from Finviz's own lines (alternation runs of bounce pivots) | 85.4% | 84.8% | 86.5% | 86.5% |
 | Kind 2/3 bounces from Finviz's own lines (all lines, bounce pivots) | 81.7% | 79.2% | 84.9% | 80.9% |
@@ -78,10 +78,10 @@ and `evaluate.py` runs on responses you collect yourself (check Finviz's terms b
 | Status from Finviz's own lines (kinds 2/3, all sets pooled) | 96.2% | | | |
 | Sloped line y2 reproduced by pixel-point construction (some body j) | 91.3% (sets 1-3) | | | 92.7% |
 
-The strongest-line rate rose from 51% to 55% with the 10 px crossing rule; the lines it adds are harder ones, so bounces and strength
-given a match fell a little at the same time.
+The strongest-line rate rose from 51% to 56.5% (1418 of 2511 window-kinds) with the 10 px crossing rule and second points up to 80 bars back;
+the lines it adds are harder ones, so bounces and strength given a match fell a little at the same time.
 
-Measuring sticks (gradient boosting / conditional logit on the same features): line choice 55.9% vs 55.6% for the linear score (Finviz's line is among the candidates in 86.7%),
+Measuring sticks (gradient boosting / conditional logit on the same features): line choice 55.9% vs 55.6% for the linear score with 60-bar second points (Finviz's line is among the candidates in 86.7%; 89.6% with 80 bars),
 kind 1 choice about 44%. The remaining part of Finviz's choices and of its strength score is not explained by the window's bar geometry.
 
 ## Use

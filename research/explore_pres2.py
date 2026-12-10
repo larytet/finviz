@@ -1,23 +1,31 @@
-import os, sys, glob, json, re, math, numpy as np, collections
+import os, sys, math, json, glob, re, numpy as np
 sys.path.insert(0, os.path.expanduser("~/fvr/fvtop"))
 import finviz_patterns as fp
-B=os.path.expanduser("~/fvr/finviz_samples")
-orig=fp._line_strength; LAST={}
+from hz_common import windows
+CAP=[]
+orig=fp._line_strength
 def wrap(gap,line,anchor,tm):
     s=orig(gap,line,anchor,tm)
-    LAST[line.kind]=dict(S=s,npv=len(fp._bounce_bars(gap,anchor,line.second)),i=anchor,j=line.second,cb=int((gap[anchor+1:line.second]<-3).sum()),ca=int((gap[line.second+1:]<-3).sum()),flat=line.flat,minbeyond=float(gap[anchor:].min()))
+    CAP.append((line.kind,s,int((gap[anchor+1:line.second]<-10).sum()),int((gap[line.second+1:]<-10).sum()),float(gap[-1]),199-line.second,line.second-anchor,len(fp._bounce_bars(gap,anchor,line.second)),abs(line.slope),tm))
     return s
 fp._line_strength=wrap
-R={"extra":[],"normal":[]}
-for d in ["","new_2026-12-10","new_2026-12-10b","new_2026-12-10c"]:
-    for p in sorted(glob.glob(os.path.join(B,d,"*.json"))):
-        if re.search(r"_(b\d+|t\d+)\.json$",p): continue
-        w=json.load(open(p))
-        if "_error" in w or len(w.get("close",[]))!=200 or not w.get("patterns"): continue
-        LAST.clear(); mine=fp.detect(w["open"],w["high"],w["low"],w["close"])
-        for kind in (2,3):
-            f=[q for q in w["patterns"] if q["kind"]==kind]; m=[q for q in mine if q["kind"]==kind]
-            if m and kind in LAST: R["extra" if not f else "normal"].append(LAST[kind])
-for key in ("S","npv","i","j","cb","ca","flat","minbeyond"):
-    a=np.array([r[key] for r in R["extra"]],float); b=np.array([r[key] for r in R["normal"]],float)
-    print(f"{key:10s} extra median {np.median(a):8.2f} mean {a.mean():8.2f} | normal median {np.median(b):8.2f} mean {b.mean():8.2f}")
+R=[]
+for w in windows():
+    CAP.clear(); mine=fp.detect(w["open"],w["high"],w["low"],w["close"])
+    for kind in (2,3):
+        f=any(q["kind"]==kind for q in w["patterns"]); cap=[c for c in CAP if c[0]==kind and c[1] is not None and c[1]>=fp.MIN_LINE_STRENGTH]
+        if cap: R.append((f,)+cap[-1][1:])
+R=np.array(R,float); f=R[:,0]==1
+print("our line shown:",len(R),"Finviz has one too:",int(f.sum()),"Finviz none:",int((~f).sum()))
+names=["strength","cb10","ca10","gap last","j age","j-i","pivots","|slope|","v"]
+for k,n in enumerate(names):
+    a=R[f,k+1]; b=R[~f,k+1]; print(f"{n:10s} with Finviz line median {np.median(a):.2f}  without {np.median(b):.2f}")
+base=f.mean()
+best=[]
+for k,n in enumerate(names):
+    for t in np.unique(np.percentile(R[:,k+1],np.arange(1,100))):
+        for sg in (1,-1):
+            keep=(R[:,k+1]*sg<=t*sg)
+            acc=(keep&f).sum()+(~keep&~f).sum()
+            best.append((acc/len(R),n,sg,round(t,3)))
+best.sort(reverse=True); print("baseline (always show) %.4f"%base); print(best[:6])
