@@ -31,3 +31,37 @@ def gaps_for(g, i0, tol=8, gap=8):
         last=b
     return [min(c,key=lambda b:abs(g[b])) for c in cl]
 def same(x1,y2,p): return abs(x1-p["x1"])<=6 and abs(y2-p["y2"])<=8
+
+def pxw(v, w):
+    return (w["patternsMaxRange"]-np.asarray(v,float))*300/(w["patternsMaxRange"]-w["patternsMinRange"])
+
+def original_lines(w):
+    """Map id(line record) -> (x_start, y_start, slope) of the ORIGINAL line before channel slope averaging.
+    Channel lines (members of kinds 9/10/11) are de-rotated about the midpoint of x1..600 so that both start on an open/close price
+    (choosing the open/close combination that best satisfies o_r/L_r + o_s/L_s = 0). Other lines are returned unchanged."""
+    P = {k: pxw(w[k], w) for k in ("open", "close")}
+    lines = [p for p in w["patterns"] if p["kind"] in (2, 3)]
+    out = {id(p): (X[int(np.flatnonzero(np.floor(X) == p["x1"])[0])], p["y1"] + 0.5, (p["y2"] - p["y1"]) / (p["x2"] - p["x1"])) for p in lines}
+    key = {(p["x1"], p["y1"], p["x2"], p["y2"]): p for p in lines}
+    for q in w["patterns"]:
+        if q["kind"] not in (9, 10, 11):
+            continue
+        r = key.get((q["x1"], q["y1"], q["x2"], q["y2"])); s = key.get((q["x3"], q["y3"], q["x4"], q["y4"]))
+        if not r or not s:
+            continue
+        best = None
+        for pr in ("open", "close"):
+            for ps in ("open", "close"):
+                xr, yr, br = out[id(r)][0], r["y1"] + 0.5, (r["y2"] - r["y1"]) / (r["x2"] - r["x1"])
+                xs, ys, bs = out[id(s)][0], s["y1"] + 0.5, (s["y2"] - s["y1"]) / (s["x2"] - s["x1"])
+                ir = int(np.flatnonzero(np.floor(X) == r["x1"])[0]); is_ = int(np.flatnonzero(np.floor(X) == s["x1"])[0])
+                orr = P[pr][ir] - yr; os_ = P[ps][is_] - ys; Lr = 600 - xr; Ls = 600 - xs
+                mis = abs(orr / Lr + os_ / Ls)
+                if best is None or mis < best[0]:
+                    best = (mis, (xr, P[pr][ir], br - 2 * orr / Lr), (xs, P[ps][is_], bs - 2 * os_ / Ls))
+        out[id(r)] = best[1]; out[id(s)] = best[2]
+    return out
+
+def line_from(orig, x=X):
+    x0, y0, b = orig
+    return y0 + b * (x - x0)
