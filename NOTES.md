@@ -336,3 +336,13 @@ Low-volatility tickers also have huge line strengths, but the pixel formula alre
 
 ### Exp 135 - kind 1 over longer history (18 tickers with 1000 bars)
 Most-swings rule over the last 200/300/400/600 bars: 7/7/7/3 of 18 at K 15. Inconclusive (sample too small).
+
+### Exp 136 - strength ranking and 2-bounce lines
+Pooled strength formula orders the two shown lines of a kind correctly in 0.753 of 417 windows (longer = stronger 0.710). 2-bounce lines only (696): log d, log(1+e), log L, |slope| CV R^2 0.261, all 17 geometric features 0.387, GBM 0.462; wick touch/cross features add nothing (0.285). Residual correlates with bars since the last touch (-0.17) and end level (-0.12).
+
+### Exp 137 - line extended before x1
+Pre-window history (44 lines, 1000-bar tickers): partial corr (ctrl slope, length) of the strength residual with bodies touching or crossing the backward extension in the 50 bars before the window -0.46. In-window version on all 1286 lines: CV R^2 0.572 -> 0.586 (pre10 crossings), 0.590 -> 0.597 for lines with >= 50 bars before x1. Real but small. No line starts at x1 = 0, so lines are not clipped from a longer detection window.
+
+### Exp 138 - kinds 16/17 (head and shoulders top / inverse), 17 + 1 cases (explore_hs*.py)
+Points: (x1,y1) left shoulder, (x2,y2) head, (x3,y3) right shoulder, all on body extremes (open or close); the head is also the start of a shown kind 2 (16) or kind 3 (17) line. Head = window's extreme body in 16/18; left shoulder is usually the extreme of everything before it, right shoulder the extreme of everything after it (right order = bars to the end, typically 20-25 bars before the end).
+Three consecutive body pivots with order >= 20 (right edge >= 5) and the middle one most extreme: exact triple 11/18. Reporting filter not found: triples exist in 340 non-reported window sides; conjunction prom >= 19 px, depth >= 85, width >= 84 bars, close >= 20 px beyond the right shoulder, right shoulder within 68 bars, keeps 12/13 with 74 false positives. Strength is a grade 1-2. Partial.
