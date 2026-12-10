@@ -108,3 +108,4 @@ Scripts live in research/ and run on the ML node venv (numpy 2.0.2, scipy 1.13.1
 | bounces kinds 2,3 exact | 518/717 = 72.2% | 298/457 = 65.2% |
 | selection: top-1 = Finviz strongest line | 241/552 = 43.7% | 123/361 = 34.1% |
 | strength formula, fixed coefficients, R^2 of log strength | 0.590 | 0.540 |
+| 53 | Dividend/split adjustment as the cause of unanchored lines (both sets, 1061 sloped lines, research/explore_divadj.py) | rejected. Anchor rate with NO dividend in window 203/278 = 73.0%, start before an ex-date 538/711 = 75.7%, after all ex-dates 62/72 = 86.1%. Applying the adjustment to bars before each ex-date drops "before" lines to 5.6% (removing it: 4.6%); only 7-9 misses become hits. Splits in window: 11/12 anchored. Finviz builds lines on exactly the returned prices |
