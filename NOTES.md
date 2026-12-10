@@ -364,3 +364,15 @@ snapping, channel averaging, bounces tol 9 ignoring last 3 bars, exp. 69 strengt
 | both present: same kind | 0.613 | 0.640 | 0.537 |
 | kinds 12-15 identical set | 0.930 | 0.927 | 0.908 |
 Synthetic tests updated (7 pass). README rewritten with the current algorithm.
+
+### Exp 140 - strength units and functional form
+Excursions in px (CV R^2 0.572) beat % of price (0.554) and ATR multiples (0.571); slope in % per canvas 0.542. Sum-of-segments form log sum_k d_k^a (1+e_k)^b: 0.552; product + log sum: 0.572. The log-linear pixel form stays best.
+
+### Exp 141 - strength ceiling from the raw distance profile
+GBM on the body-to-line distance profile (40 points), 10 segment minima, length, slope and Finviz's bounces, all 1858 lines, grouped CV: R^2 0.62. Same ceiling as hand features (0.63): the unexplained part of strength is not in the bodies around the line.
+
+### Exp 142 - strength residual by capture date
+Mean residual 0.10 (day 1, 187 lines) vs -0.05 (day 2, 1097 lines), sd about 1.0: no date factor.
+
+### Exp 143 - second line of a kind via suppression or a short-scale pass (247 two-line windows whose first line matched)
+Non-maximum suppression over pair-score candidates, "similar" = x1 within 60 px 0.271, same anchor 0.259, y2 within 20 px 0.259, geometric 0.219, same j 0.150. Second pass with small orders and anchors after the first line's anchor: best 0.279 (recent 20). Not the mechanism.
