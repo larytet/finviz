@@ -189,3 +189,40 @@ Both lines are built as normal anchored lines. If their slopes differ by less th
 | 98 | Fibonacci retracements (23.6/38.2/50/61.8/78.6% of window high-low or close range) vs half-gridline candidates (explore_fib_vol.py) | kind 1 level is the candidate nearest a Fib level 5.0-5.2% (random ~5%); flat lines 1.6-2.6%. Rejected |
 | 99 | Volume at line anchors vs comparable major swings (explore_vol2.py, >= 10 comparable swings, n=181) | mild: percentile mean 0.562 (0.5), relative volume median 1.12 vs 1.00, > 2x median volume 12.7% vs 7.4%. Kind 1 level swings: 0.496 (none) |
 | 100 | Volume in the selection rule (select_vol.py), per set | anchor volume as tie-break or weight: 38.8 / 27.4 / 31.1% vs baseline 43.7 / 34.1 / 36.6% (worse); 2nd-point volume tie-break: no change. Rejected |
+
+## Session 6 (goal run, started 2026-12-10T19:02Z): line selection via defining pairs
+
+### Exp 101 - structural profile of identified (anchor i, second point j) pairs
+885 sloped kind 2/3 lines where the anchor is the start-bar open/close and a unique later body bar j reproduces floor(y2).
+| property | share |
+|---|---|
+| j within last 60 bars | 0.928 |
+| j is a swing (order >= 1 both sides) | 0.911 |
+| i order >= 10 both sides | 0.852 |
+| j order >= 3 both sides | 0.840 |
+| j is the extreme of [j, end] | 0.759 |
+| no body crosses after j (> 0.5 px) | 0.710 |
+| no body crosses between i and j | 0.579 |
+| line is the hull tangent on [i, j] | 0.558 |
+| j = hull tangent from i (all later bars) | 0.392 |
+| i = hull tangent from j (all earlier bars) | 0.386 |
+Median j - i = 90 bars; median right order of j = 13. So the line is not a convex-hull tangent: crossings are tolerated.
+
+### Exp 102 - ranking candidate pairs (i order >= 10, j in last 60 with order >= 3)
+True pair is in the candidate set for 551/778 window-sides. Top-1 hit among those:
+-cross,touch,L 0.387; oi,oj 0.347; oi+oj 0.343; latest confirmed j 0.09; touch,L 0.005.
+
+### Exp 103 - conditional logit as measuring stick (not deliverable)
+5-fold CV top-1 0.528 (pooled), 0.552 (set 1 only). Weights (pooled): ln(1+cb) -1.8, ln(1+ca) -0.6, touches +0.7, L/600 +1.6,
+ln(1+oi) +0.5, ln(1+oi_left) +0.8, ln(1+oj_right) +1.7, (199-j)/60 -5.2, (j-i)/200 +3.1; slope and oj_left about 0.
+Reading: prefer a recent j that is already confirmed on the right, a long line with an old prominent anchor, and few bodies crossing between the two points.
+
+### Exp 104 - linear pair score as deterministic selector (rules.select_line_score)
+score = W . [ln(1+cb), ln(1+ca), touches, L/600, ln(1+oi), ln(1+oi_left), ln(1+oj_right), (199-j)/60, (j-i)/200], best pair wins, half-gridline snap kept.
+Metric = selected line matches Finviz's strongest shown line of that kind (end to end, all windows).
+| selector | set 1 | set 2 | set 3 |
+|---|---|---|---|
+| exp 44 rule (old best) | 0.437 | 0.341 | 0.366 |
+| pair score, pooled weights | 0.471 | 0.432 | 0.426 |
+| pair score, weights fit on set 1 only | 0.491 | 0.446 (held out) | 0.420 (held out) |
+Held-out gain +6 to +10 points. Still a fitted score, not the exact Finviz rule; the logit ceiling with these features is about 53-55%.

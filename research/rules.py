@@ -107,3 +107,31 @@ def select_line(w, kind, recent=60, minA=10, max_cross=6, tol=3, snap=True):
         if (g[i:]<-tol).sum()>max_cross: continue
         C.append((len(gaps_for(g,i)),600-X[i],int(np.floor(X[i])),ly[-1]+(ly[-1]-ly[-2])*0 if True else 0))
     return max(C) if C else None
+
+W101=(-1.8,-0.6,0.7,1.6,0.5,0.8,1.7,-5.2,3.1)
+W101_SET1=(-2.074,-0.535,0.888,1.694,0.561,0.581,1.773,-6.126,3.524)
+def select_line_score(w, kind, recent=60, minA=10, minJ=3, snap=True, W=W101):
+    """Exp. 101 selection: score every pair (major anchor i, recent swing j) linearly and take the best.
+    score = -1.8 ln(1+cb) - 0.6 ln(1+ca) + 0.7 touches + 1.6 L/600 + 0.5 ln(1+oi) + 0.8 ln(1+oi_left)
+            + 1.7 ln(1+oj_right) - 5.2 (199-j)/60 + 3.1 (j-i)/200
+    cb/ca = bodies crossing the line by >3 px between i and j / after j, touches = clusters within 8 px.
+    Returns (score, length, x1, y2_px)."""
+    M,m=w["patternsMaxRange"],w["patternsMinRange"]; U=nice_unit(max(w["high"]),min(w["low"])); pp=(M-m)/300
+    o,c=pxw(w["open"],w),pxw(w["close"],w); top=kind==2; s=np.minimum(o,c) if top else np.maximum(o,c); sg=1 if top else -1
+    price=M-s*pp; ords=[order(s,k,top) for k in range(200)]
+    I=[k for k in range(200) if min(ords[k])>=minA]
+    J=[k for k in range(200-recent,200) if min(ords[k])>=minJ or (k>=200-minJ and ords[k][0]>=minJ)]
+    best=None
+    for i in I:
+        for j in J:
+            if j-i<5: continue
+            if snap and half_grid_index(price[i],U)==half_grid_index(price[j],U):
+                ly=np.full(200,(M-half_grid_index(price[i],U)*U/2)/pp)
+            else:
+                a=(s[j]-s[i])/(X[j]-X[i]); ly=s[i]+a*(X-X[i])
+            g=sg*(s-ly); cb=int((g[i+1:j]<-3).sum()); ca=int((g[j+1:]<-3).sum())
+            idx=np.flatnonzero(np.abs(g[i:])<=8)+i; t=1+int((np.diff(idx)>8).sum()) if len(idx) else 0
+            sc=(W[0]*np.log1p(cb)+W[1]*np.log1p(ca)+W[2]*t+W[3]*(600-X[i])/600+W[4]*np.log1p(min(ords[i]))+W[5]*np.log1p(ords[i][0])
+                +W[6]*np.log1p(ords[j][1])+W[7]*(199-j)/60+W[8]*(j-i)/200)
+            if best is None or sc>best[0]: best=(sc,600-X[i],int(np.floor(X[i])),ly[-1])
+    return best
