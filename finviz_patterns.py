@@ -33,7 +33,9 @@ PAIR_WEIGHTS = (-1.8, -0.6, 0.7, 1.6, 0.5, 0.8, 1.7, -5.2, 3.1)
 CHANNEL_SLOPE_DIFF = 0.1   # px/px: below this the resistance/support pair is a channel and both get the average slope
 BOUNCE_TOL_PX = 9.0        # exp. 128: bounces counted with 9 px tolerance, ignoring the last 3 bars
 BOUNCE_SKIP_LAST = 3
-STRENGTH_COEF = (10.709, -2.519, 0.609, 0.342, -0.650, -1.333)  # exp. 69
+STRENGTH_COEF = (10.401, -2.466, 0.578, 0.273, -0.528, -1.440)  # exp. 183 (exp. 69 form, refit on sets 1-3)
+STRENGTH_TOUCH_TOL_PX = 10.0  # exp. 183: strength touches use a 10 px band and a 3-bar merge gap
+STRENGTH_TOUCH_GAP_BARS = 3
 MIN_LINE_STRENGTH = 100.0  # exp. 131: weaker lines are not shown
 KIND1_SWING_ORDER = 15
 SHAPE_EXTREME_PX = 16.0    # exp. 129
@@ -165,7 +167,7 @@ def _select_line(body, top, price, unit, high_range, px_per_price):
 
 def _line_strength(gap, line, anchor):
     """exp. 69 formula on the original line: touches, their spacing, the excursions between them, length and slope."""
-    reps = touch_clusters(gap, anchor)
+    reps = touch_clusters(gap, anchor, tol=STRENGTH_TOUCH_TOL_PX, merge_bars=STRENGTH_TOUCH_GAP_BARS)
     length = CANVAS_WIDTH - X[anchor]
     if len(reps) < 2:
         return None
