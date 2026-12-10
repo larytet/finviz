@@ -89,7 +89,7 @@ def main(d):
                 body=np.minimum(Po,Pc) if top else np.maximum(Po,Pc); ly=line_from(O[id(p)]); g=sgn*(body-ly); reps=gaps_for(g,i)
                 add("bounces kinds 2,3 exact (original lines)", len(reps)==p["bounces"])
                 add("bounces exact, original lines, last 3 bars ignored, tol 9 (exp 128)", len(gaps_for(g[:197],i,tol=9))==p["bounces"])
-                add("bounces exact, original lines, pivots (exp 208)", len(fp._bounce_bars(g,i,-1))==p["bounces"])
+                add("bounces exact, original lines, pivots (exp 208, 222)", max(2,len(fp._bounce_bars(g,i,-1)))==p["bounces"])
                 if p["y1"]==p["y2"] and p["bounces"]>=2:
                     sk=shape_kind(w,p); lab=[q["kind"] for q in w["patterns"] if 12<=q["kind"]<=15 and q["x1"]==p["x1"] and q["y1"]==p["y1"]]
                     add("kinds 12-15: label present/absent and kind (exp 129)", (sk is None and not lab) or (sk is not None and lab==[sk]))

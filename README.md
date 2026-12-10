@@ -12,20 +12,24 @@ and `evaluate.py` runs on responses you collect yourself (check Finviz's terms b
 2. **Canvas.** 600 x 300 px. Bar b sits at x = b * 600 / 199; x1 = floor(x of the start bar). Price maps to y = (max - price) * 300 / (max - min), where
    max / min are the window's high / low rounded outwards to the gridline unit (1, 2, 5 or 10 x 10^n of one tenth of the span). Coordinates are floors.
 3. **Lines (kind 2 resistance, 3 support) are built on candle bodies** (max(open, close) for resistance, min for support) through two points: an older
-   major swing (extreme for >= 7 bars on both sides) and a recent swing in the last 60 bars. Crossings between the points are tolerated.
+   major swing (extreme for >= 7 bars on both sides) and a recent swing in the last 60 bars. Crossings between the points are tolerated;
+   a body counts as a crossing only when it lies more than 10 px beyond the line.
    The line runs through the integer pixel points (floor x, floor y) of the two bodies and is extrapolated to x = 600 (91% of lines
    reproduce y2 exactly this way). If both points round to the same half-gridline the line is flat at that level.
    Lines weaker than strength 100 are not shown; at most two lines per kind. Which candidate pair is shown is approximated by a
    linear score: crossings before / after the second point, touches, length, swing orders of both points, recency of the second
    point, their distance, and the candidate's own log strength (item 7); the strength term alone picks Finviz's line 15% of the time.
 4. **Channels.** If the resistance and support slopes differ by less than about 0.1 px/px, both lines are rotated about the midpoint of their drawn
-   segment to the average slope (this is why channel lines start off-price).
-5. **Status** (-2..+2) is the distance of the last close from the line end at x = 600 on the intact side: > 50 px: +2, > 10: +1, >= -12: 0,
-   >= -50: -1, else -2. Kind 1 uses the absolute distance.
+   segment to the average slope (this is why channel lines start off-price). This reproduces Finviz's channel ends within +-1 px in 89% of
+   cases; the exact integer arithmetic is not found (NOTES.md exp 224).
+5. **Status** (-2..+2) is the distance of the last close from the line end at x = 600 (unrounded, before channel rotation) on the intact
+   side: > 50 px: +2, > 10.5: +1, >= -10.5: 0, >= -50: -1, else -2. Kind 1 uses the absolute distance. The remaining 4% of errors sit within a
+   few px of a threshold and are consistent with a live price that the response does not carry (NOTES.md exp 223).
 6. **Bounces** are body pivots near the line: bars whose distance to the line is a local minimum for >= 3 bars on both sides
    (the anchor and second point always qualify), lying within 7 px on the intact side (9 px for pivots of order >= 20) or up to
-   10 px beyond the line. Pivots count as a new bounce only if more than 10 bars and at least 15 px of excursion separate them
-   from the previous one (83% exact on Finviz's own lines, up from 74% for plain touch clusters).
+   10 px beyond the line. A pivot counts as a new bounce only if it is more than 10 bars after the last counted bounce and price
+   moved at least 20 px further from the line than both pivots in between; at least 2 bounces are reported
+   (85% exact on 1956 pixel-identified lines, up from 74% for plain touch clusters; errors are all +-1).
 7. **Strength** of a line (approximate), a power law over the bounce pivots of item 6:
    S = exp(7.482 - 0.614 n) * prod(e_k / v) * (t / m) * exp(-1.796 |slope|) * v^-0.184 * prod(1 + |g_k|)^-0.117
        * prod(1 + o_k)^0.094 * exp(-1.499 a / 60 - 0.073 g_last / v),
@@ -57,21 +61,25 @@ and `evaluate.py` runs on responses you collect yourself (check Finviz's terms b
 | Piece | Set 1 | Set 2 | Set 3 | Set 4 |
 |---|---|---|---|---|
 | Price range exact | 99.0% | 99.5% | 99.6% | 99.6% |
-| Line shown = Finviz's strongest line of that kind | 52.2% | 49.0% | 47.3% | 52.6% |
-| Line shown = one of Finviz's lines | 55.4% | 53.7% | 51.5% | 55.0% |
-| Given a matching line: status | 95.4% | 95.4% | 93.8% | 94.1% |
-| Given a matching line: bounces exact | 88.2% | 88.7% | 85.3% | 83.4% |
-| Given a matching line: strength within x2 | 66.3% | 68.6% | 61.8% | 62.8% |
+| Line shown = Finviz's strongest line of that kind | 54.2% | 55.4% | 55.3% | 55.8% |
+| Line shown = one of Finviz's lines | 56.9% | 59.6% | 59.1% | 58.7% |
+| Given a matching line: status | 96.5% | 95.8% | 94.6% | 93.9% |
+| Given a matching line: bounces exact | 84.7% | 79.1% | 85.6% | 82.2% |
+| Given a matching line: strength within x2 | 61.5% | 63.3% | 58.0% | 59.6% |
 | Kind 1 level exact | 40.7% | 35.2% | 36.2% | 38.5% |
-| Kinds 12-15 identical | 94.4% | 93.8% | 91.1% | 93.2% |
-| Kinds 4-11 present in both or neither (end to end) | 71.4% | 69.8% | 69.5% | 68.8% |
+| Kinds 12-15 identical | 94.4% | 92.7% | 93.3% | 93.8% |
+| Kinds 4-11 present in both or neither (end to end) | 70.4% | 67.7% | 70.6% | 71.1% |
 | Kinds 4-11 kind from Finviz's own lines (validate.py) | 100% | 100% | 100% | 99.5% |
-| Kinds 4-11 bounces from Finviz's own lines (alternation runs of bounce pivots) | 85.4% | 85.5% | 85.5% | 87.2% |
-| Kind 2/3 bounces from Finviz's own lines (all lines, bounce pivots) | 79.1% | 78.8% | 80.3% | 76.0% |
+| Kinds 4-11 bounces from Finviz's own lines (alternation runs of bounce pivots) | 85.4% | 84.8% | 86.5% | 86.5% |
+| Kind 2/3 bounces from Finviz's own lines (all lines, bounce pivots) | 81.7% | 79.2% | 84.9% | 80.9% |
 | Kinds 4-11: valid pair of Finviz's lines reported or not | 87.9% | 90.4% | 87.8% | 86.1% |
+| Status from Finviz's own lines (kinds 2/3, all sets pooled) | 96.2% | | | |
 | Sloped line y2 reproduced by pixel-point construction (some body j) | 91.3% (sets 1-3) | | | 92.7% |
 
-Measuring sticks (gradient boosting / conditional logit on the same features): line choice about 54% conditional on the true pair being a candidate,
+The strongest-line rate rose from 51% to 55% with the 10 px crossing rule; the lines it adds are harder ones, so bounces and strength
+given a match fell a little at the same time.
+
+Measuring sticks (gradient boosting / conditional logit on the same features): line choice 55.9% vs 55.6% for the linear score (Finviz's line is among the candidates in 86.7%),
 kind 1 choice about 44%. The remaining part of Finviz's choices and of its strength score is not explained by the window's bar geometry.
 
 ## Use
