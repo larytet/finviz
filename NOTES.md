@@ -414,3 +414,12 @@ Inspection of misses shows chain cases where Finviz takes the later segment (anc
 ### Exp 150 - grade (strength 1-3) of kinds 12-15 (46 shapes with >= 2 touch clusters; explore_grade.py)
 Not monotone in base-line strength. Medians by grade 1/2/3 (n 2/13/31): trough depth between first and last touch 160/148/72 px; last close distance from the level 181/84/46 px.
 Depth in px separates best: <= 116 px all grade 3 except 2; deeper mostly 2 (two grade-1 at 157/163 px). Rule grade = 3 if depth <= 120 px else 2: 37/46 = 0.80. Depth in % of price separates worse.
+
+### Exp 151 - status misses (76 of 1858)
+Misses cluster at the band edges (distance 9-15 px and 45-61 px): rounding noise. Bands in other units, best grid: px 0.962, % of price 0.689, ATR14 0.840, ATR200 0.864. Status is pixel-based.
+
+### Exp 152 - kind 1 level vs points of the shown lines (542 windows)
+Half-gridline rounding of a shown line's anchor equals the kind 1 level 0.410 (about 3 lines over about 16 levels: chance about 0.19); end y2 0.295; flat line at the level 0.153; identified second point 0.146; last close 0.085; any 0.568. Related (anchors are major swings) but kind 1 is not composed from the shown lines.
+
+### Exp 153 - kind 1 as the strongest flat candidate
+Flat candidates from pairs of major body swings rounding to the same half-gridline, scored with the line strength formula from the earlier swing: best 0.319 (order >= 10), below the most-swings rule 0.378.
