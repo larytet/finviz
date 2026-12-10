@@ -585,3 +585,33 @@ True level vs other half-gridlines (medians): bodies straddling 6 vs 4, close si
 
 ### Exp 190 - kind 1 swing-rule variants (explore_k1var.py, sets 1-4, 682 windows)
 Swings counted with min order >= 15 (current) 0.377; letting the window edge count as confirmation 0.349-0.362; sqrt / log / linear order weights 0.261-0.365; L + R >= 40 0.327; recent half double weight 0.339. The current rule stays.
+
+### Exp 191 - complete fourth collection as held-out set (564 usable windows; 561 with patterns; 352 of them never seen before = "fresh", research set 5)
+The first 209 windows of collection 4 (exp 165) were used to choose the strength touch band (exp 183) and, together with sets 1-3, the bounce tolerance (exp 185). The 352 fresh windows have touched no fit. Rules frozen at commit before this entry.
+| rule | full set 4 (561) | fresh (352) |
+|---|---|---|
+| price range exact | 0.996 | 0.997 |
+| kind 2/3 present in both or neither (detect) | 0.952 | 0.950 |
+| selection: detect line = Finviz strongest | 0.464 | 0.458 |
+| selection: detect line = one of Finviz's lines | 0.493 | 0.486 |
+| selection, Finviz's lines: pair score / set-1 weights / two-step rule | 0.451 / 0.469 / 0.398 | 0.441 / 0.458 / 0.395 |
+| status 2/3 (Finviz's lines) / given a detect match | 0.948 / 0.951 | 0.951 / 0.957 |
+| status kind 1 | 0.970 | 0.965 |
+| bounces 2/3 given a detect match (tol 7) | 0.784 | 0.801 |
+| bounces 2/3 on Finviz's lines (tol 9, skip 3, validate.py) | 0.688 | 0.689 |
+| pixel-point construction reproduces y2 | 0.927 | 0.943 |
+| strength, fixed coefficients on Finviz's lines, R^2: exp 69 / exp 183 | 0.394 / 0.482 | 0.428 / 0.494 |
+| strength within x2 given a detect match | 0.526 | 0.552 |
+| kind 1 on a half-gridline / chosen | 0.929 / 0.385 | 0.922 / 0.393 |
+| kinds 4-11 composition, strength sqrt, status min | 437/437 | 281/281 |
+| kinds 4-11 kind from slopes | 0.995 | 0.996 |
+| kinds 4-11 bounces (alternation runs) | 0.799 | 0.783 |
+| kinds 4-11 valid pair reported or not | 0.861 | 0.853 |
+| kinds 4-11 present in both or neither (detect) / same kind | 0.660 / 0.673 | 0.648 / 0.679 |
+| kinds 4-11 same two lines: bounces (detect) | 61/66 | 40/43 |
+| kinds 12-15 label (Finviz's flat lines) / identical set (detect) | 0.948 / 0.918 | 0.949 / 0.912 |
+| channel averaging within 1 px | 0.766 | 0.779 |
+| H&S: head = window extreme / LS prefix extreme / RS suffix extreme | 9/9, 7/9, 7/9 | 6/6, 5/6, 4/6 |
+| H&S triple rule (exp 187, R1 = L2 = 20, head at 100-150): tp / fp / fn | 7 / 103 / 2 | 5 / 71 / 1 |
+| H&S shown line at window extreme (exp 154): tp / fp / fn | 9 / 117 / 0 | 6 / 78 / 0 |
+Every structural rule holds out of sample. The exp 183 strength refit generalises (fresh R^2 0.428 -> 0.494). Selection (0.46) and kind 1 (0.39) stay at their earlier levels, and H&S reporting stays at about 7% precision.

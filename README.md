@@ -36,7 +36,7 @@ and `evaluate.py` runs on responses you collect yourself (check Finviz's terms b
     window's most extreme body and whose drawn length is <= 400 px; 2 bounces: double, 3+: multiple. Strength is a grade 1-3.
 11. **Kinds 16-17** (head and shoulders / inverse): three body pivots, the middle one the window extreme. Reporting rule not found.
 
-## Agreement of `finviz_patterns.detect` (evaluate.py; sets 1-3: 287 / 192 / 282 windows used for fitting, set 4: 209 held-out windows)
+## Agreement of `finviz_patterns.detect` (evaluate.py; sets 1-3: 287 / 192 / 282 windows used for fitting, set 4: 561 held-out windows, 352 of them untouched by any fit)
 
 | Piece | Set 1 | Set 2 | Set 3 | Set 4 (held out) |
 |---|---|---|---|---|
