@@ -582,3 +582,6 @@ Score bonus for candidates at the kind 1 level, strongest-line hits of 1840: ora
 
 ### Exp 189 - kind 1 vs level-crossing features (explore_k1cands.py, sets 1-4, 630 levels on grid, about 17 half-gridlines per window)
 True level vs other half-gridlines (medians): bodies straddling 6 vs 4, close side changes 7 vs 4, distance to last close 3.1 vs 4.8 U/2, distance to window middle 3 vs 4 U/2. Top-1 by side changes 0.048, straddling bodies 0.048, nearest to close 0.083, nearest to middle 0.092 (chance about 0.06). The swing-count rule (0.38-0.41) is far better; kind 1 is not a "most crossed" level.
+
+### Exp 190 - kind 1 swing-rule variants (explore_k1var.py, sets 1-4, 682 windows)
+Swings counted with min order >= 15 (current) 0.377; letting the window edge count as confirmation 0.349-0.362; sqrt / log / linear order weights 0.261-0.365; L + R >= 40 0.327; recent half double weight 0.339. The current rule stays.
