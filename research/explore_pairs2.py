@@ -4,6 +4,8 @@ from hz_common import windows, X
 from rules import order
 from pairs_common import identified_pairs
 from touches import touch_clusters
+from rules import gaps_for
+CP=np.array([10.709,-2.519,0.609,0.342,-0.650,-1.333])
 def cands(s,top,minA=10,minJ=3,recent=60):
     o=[order(s,k,top) for k in range(200)]
     I=[k for k in range(200) if min(o[k])>=minA]; J=[k for k in range(200-recent,200) if min(o[k][0],o[k][1])>=minJ or (k>=200-minJ and o[k][0]>=minJ)]
@@ -13,8 +15,16 @@ def feats(s,top,i,j,o):
     cb=int((g[i+1:j]<-3).sum()); ca=int((g[j+1:]<-3).sum()); near=np.abs(g[i:])<=8
     # touch clusters
     idx=np.flatnonzero(near)+i; cl=1+int((np.diff(idx)>8).sum()) if len(idx) else 0
-    return dict(cb=cb,ca=ca,cross=cb+ca,touch=cl,L=600-X[i],oi=min(o[i]),oil=o[i][0],oj=o[j][0],ojr=o[j][1],jr=199-j,slope=abs(a),dist=j-i)
+    reps=gaps_for(g,i); Lx=600-X[i]
+    if len(reps)>=2:
+        tt=X[np.array(reps)]; segs=[g[a:b+1].max() for a,b in zip(reps[:-1],reps[1:])]
+        ls=CP@np.r_[1,len(reps),np.log(np.diff(tt)).sum(),np.sum(np.log(np.maximum(np.array(segs),0)+1)),np.log(Lx),abs(a)]
+    else: ls=-5.0
+    return dict(ls=ls,nb=len(reps),cb=cb,ca=ca,cross=cb+ca,touch=cl,L=600-X[i],oi=min(o[i]),oil=o[i][0],oj=o[j][0],ojr=o[j][1],jr=199-j,slope=abs(a),dist=j-i)
 SC={
+ "max pred strength": lambda f:(f["ls"],),
+ "-cross>6, max pred strength": lambda f:(-(f["cross"]>6),f["ls"]),
+ "-ln cb, ls": lambda f:(-(f["cb"]>3),f["ls"]),
  "touch,L": lambda f:(f["touch"],f["L"]),
  "-cross,touch,L": lambda f:(-f["cross"],f["touch"],f["L"]),
  "oi+oj": lambda f:(f["oi"]+f["oj"],),

@@ -1,32 +1,22 @@
-import numpy as np, itertools
-from load import load_windows
-from feats import px, line_y, X
-W = [w for w in load_windows() if w["patterns"]]
-items=[]
-for w in W:
-    o,c,h,l = (px(w[k], w) for k in ("open","close","high","low"))
-    for p in w["patterns"]:
-        if p["kind"] not in (2,3): continue
-        res=p["kind"]==2; ly=line_y(p); i0=int(np.searchsorted(X,p["x1"]-1e-9))
-        S={"close":c,"body":np.minimum(o,c) if res else np.maximum(o,c),"extreme":h if res else l}
-        items.append((p,i0,{k:((v-ly) if res else (ly-v)) for k,v in S.items()}))
-target=np.array([p["bounces"] for p,_,_ in items])
-out=[]
-for series,tol,mode,k in itertools.product(("close","body","extreme"),(4,6,8,10,12,15),("cluster","excursion"),(6,8,10,12,15,20,25,30)):
-    cnt=[]
-    for p,i0,G in items:
-        g=G[series][i0:]; n=0
-        if mode=="cluster":
-            hit=np.flatnonzero(np.abs(g)<=tol); last=-999
-            for b in hit:
-                if b-last>k: n+=1
-                last=b
-        else:  # excursion: new touch only after gap exceeded k px
-            armed=True
-            for v in g:
-                if armed and abs(v)<=tol: n+=1; armed=False
-                elif not armed and v>k: armed=True
-        cnt.append(n)
-    cnt=np.array(cnt); out.append(((cnt==target).mean(), np.abs(cnt-target).mean(), series,tol,mode,k))
-out.sort(key=lambda t:-t[0])
-for r in out[:12]: print(f"exact {r[0]:.3f} mae {r[1]:.2f} {r[2]} tol={r[3]} {r[4]} k={r[5]}")
+import collections, numpy as np
+exec(open("explore_bounce1.py").read().split("res=[]")[0])
+T=np.arange(2,30.01,0.25)
+rows=[]
+for d in D:
+    ok=[t for t in T if count(d["g"],t,8)==d["b"]]
+    if not ok: continue
+    lo,hi=min(ok),max(ok)
+    g=d["g"]; L=len(g)
+    bodyh=None
+    rows.append((lo,hi,d["atr"],L,d["pxpct"][0],d["b"]))
+R=np.array(rows); print("lines with a feasible px tol:",len(R),"/",len(D))
+for name,k in (("atr px",2),("len bars",3),("px per 1% price",4)):
+    f=R[:,k]
+    for q in np.percentile(f,[0,25,50,75,100]): pass
+    # best constant multiple c*f inside [lo,hi]
+    best=max(((np.mean((R[:,0]<=c*f)&(c*f<=R[:,1])),c) for c in np.exp(np.linspace(np.log(0.01),np.log(10),400))))
+    print(f"  tol = c*{name}: best c={best[1]:.4f}, feasible {best[0]:.3f}")
+print("  constant tol best:", max((np.mean((R[:,0]<=c)&(c<=R[:,1])),c) for c in T))
+# correlation of feasible-interval midpoint with features
+mid=np.sqrt(R[:,0]*np.minimum(R[:,1],30))
+for name,k in (("atr",2),("len",3),("pxpct",4),("b",5)): print(name, np.corrcoef(np.log(mid),np.log(R[:,k]))[0,1].round(3))

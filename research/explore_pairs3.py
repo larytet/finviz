@@ -3,9 +3,9 @@ from scipy.optimize import minimize
 import os; rows=pickle.load(open("/tmp/pairrows_"+os.environ.get("FV_SETS","1,2,3")+".pkl","rb"))
 G=collections.defaultdict(list)
 for _,g,y,f in rows: G[g].append((y,f))
-keys=["cb","ca","touch","L","oi","oil","oj","ojr","jr","slope","dist"]
+keys=["ls","nb","cb","ca","touch","L","oi","oil","oj","ojr","jr","slope","dist"]
 def fx(f): 
-    v=[np.log1p(f["cb"]),np.log1p(f["ca"]),f["touch"],f["L"]/600,np.log1p(f["oi"]),np.log1p(f["oil"]),np.log1p(f["oj"]),np.log1p(f["ojr"]),f["jr"]/60,f["slope"],f["dist"]/200]
+    v=[f["ls"],f["nb"],np.log1p(f["cb"]),np.log1p(f["ca"]),f["touch"],f["L"]/600,np.log1p(f["oi"]),np.log1p(f["oil"]),np.log1p(f["oj"]),np.log1p(f["ojr"]),f["jr"]/60,f["slope"],f["dist"]/200]
     return v
 data=[(np.array([fx(f) for _,f in L]),np.array([y for y,_ in L])) for L in G.values()]
 def nll(b,D):

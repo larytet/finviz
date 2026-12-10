@@ -226,3 +226,21 @@ Metric = selected line matches Finviz's strongest shown line of that kind (end t
 | pair score, pooled weights | 0.471 | 0.432 | 0.426 |
 | pair score, weights fit on set 1 only | 0.491 | 0.446 (held out) | 0.420 (held out) |
 Held-out gain +6 to +10 points. Still a fitted score, not the exact Finviz rule; the logit ceiling with these features is about 53-55%.
+
+### Exp 105 - predicted strength as selector
+Top-1 by predicted strength (pooled formula) among candidate pairs: 0.020; with a crossing filter 0.245. Adding predicted log strength to the pair logit: CV 0.528 -> 0.537. Finviz does not show the line with the highest strength.
+
+### Exp 106 - pivot definition of the anchor
+Anchor order >= 10: bodies 0.852, highs/lows 0.590, closes 0.584; bodies with 1 px tie tolerance 0.882, 5 px 0.898. Of the 131 low-order anchors, 87 still have one side >= 20 bars (one-sided pivots, often left order 0 with right order > 100). No hard rule.
+
+### Exp 107-112 - bounce counting variants (1858 kind 2/3 lines, original geometry)
+| variant | exact |
+|---|---|
+| px tol 8-9, merge gap 8 (current) | 0.692-0.694 |
+| tolerance in % of price (best 1%) or x ATR (best 0.5) | <= 0.687 |
+| excursion merge (cluster ends when the body leaves by R px), best tol 7, signed | 0.700 |
+| exact two-point geometry instead of de-averaged line (885 identified) | 0.732 vs 0.729: geometry is not the cause |
+| drop a cluster still touching at bar 199 | 0.701 |
+| drop single-bar touches farther than t px | <= 0.697 |
+| count swing pivots (order k) within tol, merged by 8 bars; best body k=7 tol 10 | 0.710 |
+Confusion: the main error is +1 (3 vs 2: 167, 4 vs 3: 99). The extra clusters look like normal ones (median closest approach 3.1 px vs 2.7 px). Bounce counting plateaus at about 70%; the exact Finviz rule is not one of these.
