@@ -486,3 +486,10 @@ Out of sample, every structural rule holds at its in-sample level. Selection hol
 ### Exp 166 - strength and bounces on pixel geometry (explore_spx.py, explore_bpx.py)
 Strength (5 terms, sets 1-4, 1411 lines): CV R^2 0.484 on exact geometry vs 0.489 with the line through floored points and floored bodies.
 Bounces (1130 pixel-identified lines, grid tol 6-11, merge 5/8/10, skip 0/2/3/5): best exact 0.750, pixel 0.750, pixel with integer line 0.750 (all tol 7, merge 8, skip 3). Integer pixels do not explain the leftover in strength or bounces.
+
+### Exp 167 - is selection made on yesterday's data? (explore_stalesel.py, 1130 pixel-identified pairs)
+Pair score run on the window truncated by k bars (same frame), exact (i, j) match: k 0 0.316, 1 0.316, 2 0.303, 3 0.305, 5 0.291, 10 0.258. Selection uses today's bars (no lag or persistence).
+
+### Exp 168 - is the shown line the argmax of strength? (explore_argmaxS.py, 623 strongest lines)
+Among all exp-101 candidates, Finviz's strongest line has the highest predicted strength (exp 69 formula) in 3.2% of windows; 431/623 rank 10 or lower. Its strength residual barely depends on that rank (rank 0: -0.32, 1-2: -0.13, 3-9: -0.06, 10+: +0.03).
+So candidates are not ranked by the strength score. Selection comes first and strength is scored afterwards; the hidden part of strength is not what decides the selection.
