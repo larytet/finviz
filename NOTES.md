@@ -559,3 +559,6 @@ sum log(1+e) 0.422; log(e+c) for c 0.3/3/10/30: 0.423/0.422/0.421/0.419; sum sqr
 Exp 69 form with touch clusters at tol t px and merge gap g bars: t 9 g 8 (old) 0.422; t 9 g 3 0.447; t 10 g 3 0.460 (best; t 10 g 2/4 0.439/0.452; t 8 g 3 0.430; t 11 g 3 0.420; t 3-5 0.33-0.38; t 12-15 0.24-0.40). Strength counts touches in a wider band with a shorter merge gap than the bounce count (tol 9, merge 8).
 Refit on sets 1-3: log S = 10.401 - 2.466 n + 0.578 sum log d + 0.273 sum log(1+e) - 0.528 log L - 1.440 |slope| (on all four sets: 10.443, -2.495, 0.587, 0.268, -0.531, -1.443).
 In detect: strength within x2 given a match 0.520/0.544/0.516/0.455 -> 0.523/0.560/0.552/0.483 (sets 1/2/3/4), set 4 median abs log error 0.784 -> 0.723; strongest line 0.464/0.446/0.436/0.474 -> 0.464/0.449/0.438/0.476 (via the 100 display threshold).
+
+### Exp 184 - touch representative and tail segment in strength (explore_srep.py, explore_stail.py; tol 10, merge 3; set 4 R^2)
+Representative bar of a touch cluster: closest 0.460, first 0.461, last 0.444, most extreme 0.456, least extreme 0.450, middle 0.457. Tail after the last touch (log length, log1p max excursion): 0.462 (train 0.478 -> 0.496), length only 0.459. No held-out gain; exp 183 form kept.
