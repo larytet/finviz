@@ -501,3 +501,6 @@ Fit on sets 1-3 and tested on held-out set 4: base 14 features 0.577 conditional
 ### Exp 170 - which windows show a kind 1 level (explore_k1pres.py, sets 1-4, 970 windows, 70.3% with kind 1)
 Means with / without kind 1: most major swings on one half-gridline (order 15) 2.19 / 1.77, (order 5) 4.98 / 4.63; flat kind 2/3 lines 0.32 / 0.10; volatility, trend, span in grid units and line count about equal.
 Gradient boosting: 0.715 CV vs 0.703 always-yes. Presence (strength >= 1000) cannot be predicted from these features. Kind 1 strength stays unexplained.
+
+### Exp 171 - strength with calendar time and earnings events (explore_sdates.py, sets 1-4, 2305 lines)
+5-term strength fit CV R^2: touch spacing in px 0.453, in calendar days 0.451; with earnings events in the line span and touches within 3 days of earnings 0.456. Strength uses neither calendar time nor earnings dates.
