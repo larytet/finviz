@@ -482,3 +482,7 @@ validate.py (Finviz's own lines): status 2/3 0.943, kind 1 status 0.979; kinds 4
 Pixel-point construction (exp 161): a body j reproduces y2 for 293/326 = 0.899 (chance 0.15-0.22).
 H&S candidates (exp 154): shown lines anchored at the window extreme at bars 100-150: 45, containing 3/3 H&S.
 Out of sample, every structural rule holds at its in-sample level. Selection holds (0.47) and strength drops (R^2 0.57 -> 0.39-0.43).
+
+### Exp 166 - strength and bounces on pixel geometry (explore_spx.py, explore_bpx.py)
+Strength (5 terms, sets 1-4, 1411 lines): CV R^2 0.484 on exact geometry vs 0.489 with the line through floored points and floored bodies.
+Bounces (1130 pixel-identified lines, grid tol 6-11, merge 5/8/10, skip 0/2/3/5): best exact 0.750, pixel 0.750, pixel with integer line 0.750 (all tol 7, merge 8, skip 3). Integer pixels do not explain the leftover in strength or bounces.
