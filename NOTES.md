@@ -807,3 +807,7 @@ rotation about the midpoint of x1..600 with the mean slope: within +-1 px 0.892,
 Rotating the integer drawn ends (y1 = floor body, y2 = floor extrapolation) about their midpoint and rounding: exact 0.281 (angle mean 0.291); other rounding of the inputs / outputs (floor, round, trunc, raw, raw X) 0.00-0.27.
 Drawn slopes of the two lines agree to +-0.008 px/px (rounding only); drawn start minus anchor body: median 0, IQR +-3.9 px.
 Conclusion: the midpoint rotation to a common slope is right to +-1 px, the exact integer arithmetic is not found. Nothing adopted.
+
+### Exp 225 - selection as "strongest valid candidate" and with separate strength terms (explore_selargmax.py, explore_selcomp.py)
+Argmax of the exp-218 log strength among candidates with <= K1 crossings (10 px) before j and <= K2 after: best K1 0, K2 2: 0.426 (exp 213 with the exp-211 strength and 3 px crossings: 0.372). The pair score stays ahead (0.556).
+Pair score with the eight strength terms as separate features (n, sum log e/v, log t/m, |slope|, closeness, orders, age, last gap) instead of the combined log strength, weights searched: 0.5548 vs 0.5544 for the current score on the same cache. No gain.
