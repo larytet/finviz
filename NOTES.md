@@ -817,3 +817,10 @@ The 72 kind 1 levels that are not on a half-gridline: ranges of 5-7 units (one o
 So kind 1 is a body price that is snapped to the nearest half-gridline when it lies within about 9.5 px of it and kept as its own pixel row otherwise. That explains why ranges of 8+ units are always on the grid: there half-gridlines are <= 18.75 px apart, so every price is within 9.4 px of one.
 Flat kind 2/3 lines do not follow this: the 41 off-grid flat lines have anchor bodies 0.2-14 px from a half-gridline.
 Using it in the vote rule: swings > T px from a half-gridline vote for their own row (T 7-11, grouping 0-4 px): 0.318-0.376 vs 0.381; keeping the vote and outputting the raw row of the voters' mean / median / closest / latest / earliest swing when it is > T px from the level: <= 0.381. The vote rule does not find the right body for the off-grid cases, so nothing adopted; the snapping rule is recorded in the README.
+
+### Exp 227 - second points up to 80 bars back (explore_selderot.py, explore_jage.py, explore_selj100.py)
+Selection labels de-rotated for channel lines (compare candidates with Finviz's original, pre-averaging line end): top-1 0.5544 -> 0.5595 with the same weights (label fix only; detect unchanged by it).
+Second point age on 1956 pixel-identified Finviz lines: median 21 bars, 9.1% >= 60 bars, 4.6% >= 80. j min order < 3 in 5.6%.
+Candidates with j up to A bars back (weights searched each time): A 60 coverage 0.869 top-1 0.5599; 70 0.884 / 0.5651; 75 0.892 / 0.5675; 80 0.896 / 0.5743; 85 0.5747; 90 0.902 / 0.5751; 100 0.903 / 0.5747.
+Adopted: SECOND_RECENT_BARS = 80, PAIR_WEIGHTS = (-2.773, -0.763, 0.415, 1.168, 0.445, 0.741, 1.563, -3.899, 3.166, 0.949).
+End to end, sets 1/2/3/4: strongest line 0.554/0.554/0.555/0.579 (pooled 1388 -> 1418 of 2511, 0.565); one of Finviz's lines 0.582/0.607/0.591/0.603 (1469 -> 1497); status 0.969/0.959/0.949/0.943; bounces 0.835/0.795/0.853/0.817; strength within x2 0.601/0.621/0.571/0.600; kinds 4-11 presence 0.697/0.688/0.716/0.720; kinds 12-15 0.944/0.932/0.929/0.939; kind 1 unchanged.

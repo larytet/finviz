@@ -24,12 +24,12 @@ KIND_LEVEL, KIND_RESISTANCE, KIND_SUPPORT = 1, 2, 3
 
 # Line selection (exp. 104): candidate pairs (anchor i, second point j) and the linear pair score weights.
 ANCHOR_MIN_ORDER = 7       # exp 215: anchor must be the body extreme for >= 7 bars on both sides (was 10)
-SECOND_RECENT_BARS = 60    # second point j within the last 60 bars
+SECOND_RECENT_BARS = 80    # exp 227: second point j within the last 80 bars
 SECOND_MIN_ORDER = 3       # ... and a body extreme for >= 3 bars on both sides (or up to the last bar)
 CROSS_TOL_PX = 10.0        # exp 220: a body crosses the line when it is more than 10 px beyond it (pivots within 10 px still touch)
 TOUCH_TOL_PX = 8.0
 TOUCH_GAP_BARS = 8
-PAIR_WEIGHTS = (-2.224, -0.581, 0.395, 1.062, 0.445, 0.741, 1.563, -4.104, 3.166, 0.759)  # exp 220: top-1 search on sets 1-4 (last: log strength)
+PAIR_WEIGHTS = (-2.773, -0.763, 0.415, 1.168, 0.445, 0.741, 1.563, -3.899, 3.166, 0.949)  # exp 227: top-1 search on sets 1-4 (last: log strength)
 CHANNEL_SLOPE_DIFF = 0.1   # px/px: below this the resistance/support pair is a channel and both get the average slope
 BOUNCE_TOL_PX = 7.0        # exp. 208: a bounce is a body pivot (order >= 3 relative to the line) within 7 px on the intact side
 BOUNCE_BEYOND_PX = 10.0    # ... or up to 10 px beyond the line
