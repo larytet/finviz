@@ -474,3 +474,11 @@ Profiles over half-gridline bins (volume or bar count, spread over high-low, bod
 Orders measured on floor(body px), with ties not exceeding: identified pairs (exp 161) with anchor order >= 10 968 -> 996 of 1130, second point order >= 3 1031 -> 1066, both 886 -> 943. Pixel rows fit Finviz's swing test better.
 In detect (weights unchanged): strongest line 0.469/0.443/0.432 -> 0.464/0.446/0.436 (pooled 647 = 647), kinds 4-11 presence 0.690/0.656/0.663 -> 0.686/0.672/0.670. Neutral; kept for consistency with exp 161.
 Kind 1 with pixel orders: K 10/15/20 0.360/0.352/0.338 vs price 0.352/0.378/0.367. Kind 1 swings stay in price space.
+
+### Exp 165 - held-out fourth collection (/src/finviz_samples/new_2026-12-10c, partial copy: 231 files, 22 error placeholders, 209 usable windows; not used for any fitting)
+research/hz_common.py knows it as set 4 (FV_SETS=4); the default stays 1,2,3.
+evaluate.py (detect end to end): price range 0.995; kind 2/3 presence 0.952; strongest line 0.474; one of Finviz's lines 0.501; given a match status 0.945, bounces 0.735, x1 and y2 within 1 px 0.545, strength within x2 0.455 (median abs log error 0.78); kind 1 0.371; kinds 4-11 presence 0.679, same kind 0.663, same-two-lines bounces 21/23; kinds 12-15 0.919.
+validate.py (Finviz's own lines): status 2/3 0.943, kind 1 status 0.979; kinds 4-11 composition, strength sqrt and status min 156/156, kind from slopes 155/156, alternation bounces 0.827, reported-or-not 0.876; kind 1 on half-gridline 0.943, chosen 0.371; bounces (exp 128) 0.686; selection pair score 0.469 (set-1 weights 0.489, two-step rule 0.404); kinds 12-15 0.946; channel averaging within 1 px 0.745; strength formula R^2 0.387 (pooled refit 0.431).
+Pixel-point construction (exp 161): a body j reproduces y2 for 293/326 = 0.899 (chance 0.15-0.22).
+H&S candidates (exp 154): shown lines anchored at the window extreme at bars 100-150: 45, containing 3/3 H&S.
+Out of sample, every structural rule holds at its in-sample level. Selection holds (0.47) and strength drops (R^2 0.57 -> 0.39-0.43).

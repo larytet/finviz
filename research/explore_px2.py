@@ -15,7 +15,7 @@ for w in windows():
     for top in (True,False):
         T=[(d["i"],d["j"]) for d in P if d["top"]==top]
         if not T: continue
-        tot+=1; s=[d for d in P if d["top"]==top][0]["body"]; o=[order(s,k,top) for k in range(200)]
+        tot+=1; s=[d for d in P if d["top"]==top][0]["body"]; o=[order(np.floor(s) if FLOOR else s,k,top) for k in range(200)]
         I=[k for k in range(200) if min(o[k])>=minA]; J=[k for k in range(200-recent,200) if min(o[k])>=minJ or (k>=200-minJ and o[k][0]>=minJ)]
         K=[(i,j) for i in I for j in J if j-i>=5]
         y=np.array([k in T for k in K])
