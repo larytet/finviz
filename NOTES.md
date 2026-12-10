@@ -639,3 +639,7 @@ All lines (fit sets 1-3; R^2 on fresh / full set 4): exp 183 form 0.496 / 0.483;
 New formula: log S = 10.185 - 2.087 n + 0.432 sum log d + 0.723 sum log(1 + e/v) - 0.674 log L - 1.385 |slope| + 0.255 log(1 + tail/v), v = mean |close-to-close| px over the window.
 detect, strength within x2 given a match: 0.523/0.560/0.552/0.526/0.552 -> 0.549/0.593/0.568/0.558/0.604 (sets 1/2/3/4/fresh); median abs log error on the fresh set 0.606 -> 0.554. Other metrics unchanged.
 Excursions are scored relative to the stock's typical daily move on the chart: a deep pullback counts for more in a calm chart.
+
+### Exp 196 - choice of the volatility unit and touch band (explore_volnorm3.py, explore_voltol.py; fit sets 1-3, R^2 fresh / set 4)
+Unit v for excursions: mean |close move| 0.532 / 0.520 (kept); std of close moves 0.534 / 0.523; open-and-close moves 0.537 / 0.522; median move 0.522; mean range 0.510; mean body 0.516. Dividing by v * sqrt(bars) instead: same within 0.003. The unit is "typical move" in some form; differences are within noise.
+Touch band: fixed 10 px 0.532 (8 px 0.529, 12 px 0.531); scaled by v (1-4 v) 0.512 down to 0.297. Touches are found in fixed pixels, but excursions are scored in volatility units.
