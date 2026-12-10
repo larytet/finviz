@@ -1,42 +1,52 @@
 # finviz
 
-Unofficial notes and a partial re-implementation of how Finviz's chart page finds trendlines and chart patterns (daily charts).
+Unofficial notes and a re-implementation of how Finviz's chart page finds trendlines and chart patterns (daily charts).
 Not affiliated with Finviz. No Finviz data or code is included: the repo has only code written from observed behaviour, the tests use synthetic data,
-and `evaluate.py` runs on responses you collect yourself (check Finviz's terms before you do).
+and `evaluate.py` runs on responses you collect yourself (check Finviz's terms before you do). Every experiment is logged in `NOTES.md`.
 
-## How Finviz does it (short)
+## How Finviz does it
 
-1. **The detection runs on their server, not in the browser.** The chart page calls the quote endpoint (`/api/quote?...&patterns=true&timeframe=d`).
-   The JSON holds the OHLC bars plus a `patterns` array and `patternsMinRange` / `patternsMaxRange`. The page's JavaScript only draws what it receives
-   (it does detect candlestick patterns such as doji or engulfing in the browser, but not the lines and shapes).
-2. **A fixed virtual canvas.** Coordinates are on a 600 x 300 canvas covering the last 200 bars (3 px per bar, x = 600 is the right edge, one bar past the
-   last). Price maps to y as `(max - price) * 300 / (max - min)` (y grows downwards). `max` and `min` are the window's highest high and lowest low
-   rounded outwards to a 1 / 2 / 5 x 10^n step of one tenth of the span (`nice_range`).
-3. **Each pattern is a record**: `kind`, `strength`, `status`, `bounces`, and up to four points `x1 y1 ... x4 y4`.
-   Kinds: 1 horizontal level, 2 resistance line, 3 support line; 4-11 two-line patterns (wedges, triangles, channels); 12 double top, 13 double bottom,
-   14 multiple top, 15 multiple bottom, 16 head and shoulders, 17 inverse head and shoulders. Kinds 2, 3 and 13-17 are labelled in the page's draw
-   code; the names of 1 and 4-12 are inferred (they match the order of Finviz's screener pattern list and the geometry).
-4. **Lines are built on closing prices.** In 287 sample windows, resistance lines are almost never crossed by closes (median overshoot about 0 px) while highs
-   and lows overshoot by 8 to 10 px. About 74% of line starts sit on a swing point of the close series (local extreme over +-2 bars). Lines run to the
-   right edge. A line is a pair of swing points that closes do not cross by more than a few pixels.
-5. **`bounces`** is the number of times price touched the line; reproduced only approximately here (see the table).
-6. **`status`** is the distance of the last close from the line in canvas pixels, on the intact side of the line (below resistance, above support):
-   `> 50 px` gives +2, `> 12` gives +1, `-10 to 12` gives 0, `-50 to -10` gives -1 and `< -50` gives -2 (the broken lines).
-7. **Only the latest window is available.** Passing `dateTo` cuts the bars but the server returns today's patterns, so Finviz gives no history of
-   patterns. Intraday timeframes need a paid account.
+1. **Server-side, deterministic, last 200 bars.** The chart page calls the quote endpoint (`/api/quote?...&patterns=true&timeframe=d`); the JSON holds
+   the bars, a `patterns` array and `patternsMinRange` / `patternsMaxRange`. Detection always uses the last 200 daily bars (identical output for
+   barsCount 100 to 1000) and is recomputed live: today's bar can change which lines are shown and their strength.
+2. **Canvas.** 600 x 300 px. Bar b sits at x = b * 600 / 199; x1 = floor(x of the start bar). Price maps to y = (max - price) * 300 / (max - min), where
+   max / min are the window's high / low rounded outwards to the gridline unit (1, 2, 5 or 10 x 10^n of one tenth of the span). Coordinates are floors.
+3. **Lines (kind 2 resistance, 3 support) are built on candle bodies** (max(open, close) for resistance, min for support) through two points: an older
+   major swing (extreme for >= 10 bars on both sides) and a recent swing in the last 60 bars. Crossings between the points are tolerated.
+   If both points round to the same half-gridline the line is flat at that level.
+   Lines weaker than strength 100 are not shown; at most two lines per kind.
+4. **Channels.** If the resistance and support slopes differ by less than about 0.1 px/px, both lines are rotated about the midpoint of their drawn
+   segment to the average slope (this is why channel lines start off-price).
+5. **Status** (-2..+2) is the distance of the last close from the line end at x = 600 on the intact side: > 50 px: +2, > 10: +1, >= -12: 0,
+   >= -50: -1, else -2. Kind 1 uses the absolute distance.
+6. **Bounces** are clusters of bodies within about 9 px of the (original) line, merged when <= 8 bars apart, ignoring the last 3 bars.
+7. **Strength** of a line (approximate): log S = 10.709 - 2.519 n + 0.609 sum log(d_k) + 0.342 sum log(1 + e_k) - 0.650 log L - 1.333 |slope|
+   (n touches, d_k their spacing in px, e_k the excursion between them, L the length in px).
+8. **Kinds 4-11** always combine one shown resistance and one shown support line: strength = sqrt(Sa * Sb), status = min. Kind from the pixel slopes:
+   both flat 11; parallel within 0.04: 9 up / 10 down; flat resistance 6; flat support 7; both up 4; both down 5; resistance down and support up 8.
+   Not a pattern if the lines cross at the later start or diverge.
+9. **Kind 1** (horizontal level) sits on a half-gridline (multiple of half the gridline unit) in about 91% of cases and needs strength >= 1000;
+   best rule: the half-gridline with the most major body swings (extreme for >= 15 bars on both sides).
+10. **Kinds 12-15** (double / multiple top / bottom) copy a flat resistance or support line with >= 2 bounces whose level is within 16 px of the
+    window's most extreme body and whose drawn length is <= 400 px; 2 bounces: double, 3+: multiple. Strength is a grade 1-3.
+11. **Kinds 16-17** (head and shoulders / inverse): three body pivots, the middle one the window extreme. Reporting rule not found.
 
-## What this repo recovers (measured on 287 daily windows, 2026-12-10)
+## Agreement of `finviz_patterns.detect` (evaluate.py, three sample sets: 287 / 192 / 282 windows)
 
-| Piece | Result |
-|---|---|
-| Price range (`nice_range`) | exact in 284 / 287 windows |
-| `status` from the last close and the line | 685 / 717 = 95.5% |
-| `bounces` (approximate counter) | 403 / 717 = 56.2% exact |
-| Finviz's strongest resistance / support line is among my candidate lines | 416 / 552 = 75.4% |
+| Piece | Set 1 | Set 2 | Set 3 |
+|---|---|---|---|
+| Price range exact | 99.0% | 99.5% | 99.6% |
+| Line shown = Finviz's strongest line of that kind | 46.7% | 43.8% | 42.8% |
+| Line shown = one of Finviz's lines | 50.4% | 49.6% | 47.9% |
+| Given a matching line: status | 96.0% | 96.1% | 94.5% |
+| Given a matching line: bounces exact | 81.3% | 78.8% | 77.5% |
+| Given a matching line: strength within x2 | 51.8% | 51.4% | 50.2% |
+| Kind 1 level exact | 40.7% | 35.2% | 36.2% |
+| Kinds 12-15 identical | 93.0% | 92.7% | 90.8% |
+| Kinds 4-11 (composition from Finviz's own lines, validate.py) | 100% | 100% | 100% |
 
-Not recovered: the rule that **selects** which lines are shown and the **`strength`** score (the best features explain about 30% of its variance; it grows
-with line length and the number of touches), horizontal levels (kind 1), the two-line patterns (4-11) and the shapes (12-17).
-`detect` returns the best resistance and support line by touches x length, which agrees with Finviz's choice only in a small share of windows.
+Measuring sticks (gradient boosting / conditional logit on the same features): line choice about 54% conditional on the true pair being a candidate,
+kind 1 choice about 44%. The remaining part of Finviz's choices and of its strength score is not explained by the window's bar geometry.
 
 ## Use
 
@@ -48,9 +58,9 @@ python evaluate.py DIRECTORY_WITH_YOUR_JSON_RESPONSES
 
 ```python
 import finviz_patterns as fp
-lines = fp.detect(close, high, low)     # 200 daily bars; returns Line(kind, x1, y1, x2, y2, bounces, status, ...)
+records = fp.detect(open_, high, low, close)   # last 200 daily bars -> list of Finviz-style pattern dicts
 ```
 
-## To do
+## Not reproduced
 
-A Go port; the strength formula and line selection; kinds 1 and 4-17; hourly and 5-minute bars (not available from Finviz without a paid account).
+The second line of a kind, kind 1 strength, the exact strength formula and its intraday changes, bounces of kinds 4-11, kinds 16-17.

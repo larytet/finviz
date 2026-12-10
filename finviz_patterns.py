@@ -1,138 +1,284 @@
-"""Unofficial re-implementation of the parts of Finviz's chart-pattern output that could be reconstructed from its public JSON.
+"""Unofficial re-implementation of Finviz's daily chart patterns (trendlines, levels, two-line patterns, double/multiple tops and bottoms),
+reconstructed from the public JSON of the quote endpoint. Rules and their measured agreement are documented in NOTES.md (sessions 1-6).
 
-What is recovered (see README.md for the measured agreement):
-  * the 600 x 300 pixel canvas and the price range (nice_range),
-  * trendline status (-2..+2) from the distance of the last close to the line,
-  * a candidate-line generator on closing prices (pairs of swing points that closes do not cross),
-  * a bounce counter (approximate).
-What is NOT recovered: the exact line selection and the `strength` score, horizontal levels (kind 1), the combined
-patterns (kinds 4-11) and the shape patterns (kinds 12-17).
+detect(open, high, low, close) takes the last 200 daily bars and returns pattern records shaped like Finviz's:
+    {"kind", "strength", "status", "bounces", "x1", "y1", "x2", "y2", "x3", "y3", "x4", "y4"}
+on the 600 x 300 virtual canvas.
+
+Exact (100% or within rounding on 761 windows): canvas mapping, price range, x1, kinds 4-11 composition (kind, strength, status).
+Near exact: status (96-98%), channel slope averaging, half-gridline levels, kinds 12-15 labels (94-98%).
+Approximate: which line is shown (43-49% match Finviz's strongest line), bounces (69-75%), strength (R^2 0.55-0.61 on log strength),
+kind 1 level choice (35-41%). Not reproduced: kind 1 strength (returned as None), the second line of a kind, kinds 16-17.
 """
-import itertools
 import math
-from dataclasses import dataclass
 
 import numpy as np
 
 CANVAS_WIDTH = 600.0
 CANVAS_HEIGHT = 300.0
-PIXELS_PER_BAR = 3.0
 WINDOW_BARS = 200
-KIND_RESISTANCE = 2
-KIND_SUPPORT = 3
+X = np.arange(WINDOW_BARS) * CANVAS_WIDTH / (WINDOW_BARS - 1)  # bar 0 at x=0, bar 199 at x=600
 
-SWING_HALF_WINDOW = 2
-CROSS_TOLERANCE_PX = 15.0
-TOUCH_TOLERANCE_PX = 15.0
-TOUCH_MERGE_GAP_BARS = 8
-MIN_PIVOT_GAP_BARS = 3
-STATUS_BAND_BELOW_PX = 10.0
-STATUS_BAND_ABOVE_PX = 12.0
-STATUS_FAR_PX = 50.0
+KIND_LEVEL, KIND_RESISTANCE, KIND_SUPPORT = 1, 2, 3
 
-
-@dataclass
-class Line:
-    kind: int
-    x1: float
-    y1: float
-    x2: float
-    y2: float
-    bounces: int
-    status: int
-    anchor_bar: int
-    second_bar: int
-    score: float
+# Line selection (exp. 104): candidate pairs (anchor i, second point j) and the linear pair score weights.
+ANCHOR_MIN_ORDER = 10      # anchor must be the body extreme for >= 10 bars on both sides
+SECOND_RECENT_BARS = 60    # second point j within the last 60 bars
+SECOND_MIN_ORDER = 3       # ... and a body extreme for >= 3 bars on both sides (or up to the last bar)
+CROSS_TOL_PX = 3.0
+TOUCH_TOL_PX = 8.0
+TOUCH_GAP_BARS = 8
+PAIR_WEIGHTS = (-1.8, -0.6, 0.7, 1.6, 0.5, 0.8, 1.7, -5.2, 3.1)
+CHANNEL_SLOPE_DIFF = 0.1   # px/px: below this the resistance/support pair is a channel and both get the average slope
+BOUNCE_TOL_PX = 9.0        # exp. 128: bounces counted with 9 px tolerance, ignoring the last 3 bars
+BOUNCE_SKIP_LAST = 3
+STRENGTH_COEF = (10.709, -2.519, 0.609, 0.342, -0.650, -1.333)  # exp. 69
+MIN_LINE_STRENGTH = 100.0  # exp. 131: weaker lines are not shown
+KIND1_SWING_ORDER = 15
+SHAPE_EXTREME_PX = 16.0    # exp. 129
+SHAPE_MAX_LENGTH_PX = 400.0
+PARALLEL_TOL = 0.04
 
 
-def nice_range(high: float, low: float, intervals: int = 10) -> tuple[float, float]:
-    """Price range of the canvas: the (max high, min low) of the window rounded outwards to a 1/2/5 x 10^n step (taken from Finviz's chart JS)."""
+def nice_unit(high: float, low: float, intervals: int = 10) -> float:
+    """Gridline spacing: one tenth of the span rounded up to 1, 2, 5 or 10 x 10^n."""
     step = (high - low) / intervals
     base = 10.0 ** math.floor(math.log10(step))
     multiple = math.ceil(step / base)
     multiple = 10 if multiple > 5 else 5 if multiple > 2 else 2 if multiple > 1 else multiple
-    unit = multiple * base
+    return multiple * base
+
+
+def nice_range(high: float, low: float, intervals: int = 10) -> tuple[float, float]:
+    """Price range of the canvas: (min low, max high) of the window rounded outwards to the gridline unit."""
+    unit = nice_unit(high, low, intervals)
     return math.floor(low / unit) * unit, math.ceil(high / unit) * unit
 
 
 def to_pixels(prices, low_range: float, high_range: float) -> np.ndarray:
-    """Pixel y on the 300-high canvas; y grows downwards, so a higher price has a smaller y."""
+    """Pixel y on the 300-high canvas; a higher price has a smaller y."""
     return (high_range - np.asarray(prices, float)) * CANVAS_HEIGHT / (high_range - low_range)
 
 
-def swing_mask(values: np.ndarray, half_window: int, find_max: bool) -> np.ndarray:
-    count = len(values)
-    mask = np.zeros(count, bool)
-    for index in range(count):
-        window = values[max(0, index - half_window): min(count, index + half_window + 1)]
-        mask[index] = values[index] >= window.max() if find_max else values[index] <= window.min()
-    return mask
-
-
-def line_status(close_pixel_last: float, line_pixel_last: float, kind: int) -> int:
-    """Status from the signed distance (px) of the last close to the line: positive on the intact side (below resistance, above support)."""
-    intact = (close_pixel_last - line_pixel_last) if kind == KIND_RESISTANCE else (line_pixel_last - close_pixel_last)
-    if intact > STATUS_FAR_PX:
+def status_from_distance(intact_px: float) -> int:
+    """Status from the distance of the last close to the line on the intact side (below resistance, above support)."""
+    if intact_px > 50:
         return 2
-    if intact > STATUS_BAND_ABOVE_PX:
+    if intact_px > 10:
         return 1
-    if intact >= -STATUS_BAND_BELOW_PX:
+    if intact_px >= -12:
         return 0
-    if intact >= -STATUS_FAR_PX:
+    if intact_px >= -50:
         return -1
     return -2
 
 
-def count_bounces(close_pixels: np.ndarray, line_pixels: np.ndarray, start_bar: int) -> int:
-    """Approximate: clusters of closes within TOUCH_TOLERANCE_PX of the line after start_bar, clusters merged when closer than TOUCH_MERGE_GAP_BARS."""
-    hits = np.flatnonzero(np.abs(close_pixels - line_pixels) <= TOUCH_TOLERANCE_PX)
-    hits = hits[hits >= start_bar]
-    count, last = 0, -10**9
+line_status = status_from_distance
+
+
+def extremity(series: np.ndarray, bar: int, top: bool) -> tuple[int, int]:
+    """Bars to the left and right of `bar` for which it stays the extreme of `series` (pixel space: top = smallest y)."""
+    value = series[bar]
+    left = 0
+    k = bar - 1
+    while k >= 0 and (series[k] >= value if top else series[k] <= value):
+        left += 1
+        k -= 1
+    right = 0
+    k = bar + 1
+    while k < len(series) and (series[k] >= value if top else series[k] <= value):
+        right += 1
+        k += 1
+    return left, right
+
+
+def touch_clusters(gap_px: np.ndarray, start: int, tol: float = TOUCH_TOL_PX, merge_bars: int = TOUCH_GAP_BARS) -> list[int]:
+    """Representative bar (closest to the line) of each cluster of bars within `tol` px of the line, from `start`."""
+    hits = np.flatnonzero(np.abs(gap_px[start:]) <= tol) + start
+    clusters, last = [], -10**9
     for bar in hits:
-        if bar - last > TOUCH_MERGE_GAP_BARS:
-            count += 1
+        if bar - last > merge_bars:
+            clusters.append([bar])
+        else:
+            clusters[-1].append(bar)
         last = bar
-    return count
+    return [min(c, key=lambda b: abs(gap_px[b])) for c in clusters]
 
 
-def candidate_lines(close_pixels: np.ndarray, kind: int) -> list[Line]:
-    """All lines through two close-swings of the same type that closes do not cross by more than CROSS_TOLERANCE_PX."""
-    count = len(close_pixels)
-    bars = np.arange(count)
-    resistance = kind == KIND_RESISTANCE
-    mask = swing_mask(close_pixels, SWING_HALF_WINDOW, find_max=not resistance)
-    pivots = np.flatnonzero(mask)
-    lines = []
-    for first, second in itertools.combinations(pivots, 2):
-        if second - first < MIN_PIVOT_GAP_BARS:
-            continue
-        slope = (close_pixels[second] - close_pixels[first]) / (second - first)
-        line = close_pixels[first] + slope * (bars - first)
-        beyond = (line[first:] - close_pixels[first:]) if resistance else (close_pixels[first:] - line[first:])
-        if beyond.max() > CROSS_TOLERANCE_PX:
-            continue
-        touches = int(np.sum(mask[first:] & (np.abs(close_pixels[first:] - line[first:]) <= 6)))
-        length = count - 1 - first
-        end_x = (count - 1) * PIXELS_PER_BAR + PIXELS_PER_BAR
-        lines.append(Line(kind, first * PIXELS_PER_BAR, float(close_pixels[first]), end_x, float(line[-1] + slope * 1), 0, 0, int(first), int(second), float(touches * length)))
-    return lines
+class _Line:
+    """A resistance or support line: original geometry y = y0 + slope * (x - x0) through the anchor, plus the drawn geometry."""
+
+    def __init__(self, kind, anchor, second, y0, slope, flat):
+        self.kind, self.anchor, self.second, self.flat = kind, anchor, second, flat
+        self.x0, self.y0, self.slope = X[anchor], y0, slope
+        self.drawn_y0, self.drawn_slope = y0, slope
+
+    def original(self, x):
+        return self.y0 + self.slope * (np.asarray(x, float) - self.x0)
+
+    def drawn(self, x):
+        return self.drawn_y0 + self.drawn_slope * (np.asarray(x, float) - self.x0)
 
 
-def detect(close, high, low) -> list[Line]:
-    """Best resistance and best support line (highest touches x length) with status and bounce count, for one window of daily bars."""
-    close = np.asarray(close, float)
-    low_range, high_range = nice_range(float(np.max(high)), float(np.min(low)))
-    close_pixels = to_pixels(close, low_range, high_range)
-    bars = np.arange(len(close))
-    result = []
+def _select_line(body, top, price, unit, high_range, px_per_price):
+    """Best (anchor, second point) pair by the exp. 104 linear score; half-gridline snapping makes the line flat."""
+    sign = 1 if top else -1
+    orders = [extremity(body, k, top) for k in range(WINDOW_BARS)]
+    anchors = [k for k in range(WINDOW_BARS) if min(orders[k]) >= ANCHOR_MIN_ORDER]
+    seconds = [k for k in range(WINDOW_BARS - SECOND_RECENT_BARS, WINDOW_BARS)
+               if min(orders[k]) >= SECOND_MIN_ORDER or (k >= WINDOW_BARS - SECOND_MIN_ORDER and orders[k][0] >= SECOND_MIN_ORDER)]
+    w = PAIR_WEIGHTS
+    best = None
+    for i in anchors:
+        for j in seconds:
+            if j - i < 5:
+                continue
+            level_i, level_j = round(price[i] / (unit / 2)), round(price[j] / (unit / 2))
+            if level_i == level_j:
+                y0 = (high_range - level_i * unit / 2) * px_per_price
+                slope, flat = 0.0, True
+            else:
+                y0 = body[i]
+                slope, flat = (body[j] - body[i]) / (X[j] - X[i]), False
+            line = y0 + slope * (X - X[i])
+            gap = sign * (body - line)
+            crossed_before = int((gap[i + 1:j] < -CROSS_TOL_PX).sum())
+            crossed_after = int((gap[j + 1:] < -CROSS_TOL_PX).sum())
+            touches = len(touch_clusters(gap, i))
+            score = (w[0] * math.log1p(crossed_before) + w[1] * math.log1p(crossed_after) + w[2] * touches
+                     + w[3] * (CANVAS_WIDTH - X[i]) / CANVAS_WIDTH + w[4] * math.log1p(min(orders[i])) + w[5] * math.log1p(orders[i][0])
+                     + w[6] * math.log1p(orders[j][1]) + w[7] * (WINDOW_BARS - 1 - j) / 60 + w[8] * (j - i) / 200)
+            if best is None or score > best[0]:
+                best = (score, i, j, y0, slope, flat)
+    if best is None:
+        return None
+    _, i, j, y0, slope, flat = best
+    return _Line(KIND_RESISTANCE if top else KIND_SUPPORT, i, j, y0, slope, flat)
+
+
+def _line_strength(gap, line, anchor):
+    """exp. 69 formula on the original line: touches, their spacing, the excursions between them, length and slope."""
+    reps = touch_clusters(gap, anchor)
+    length = CANVAS_WIDTH - X[anchor]
+    if len(reps) < 2:
+        return None
+    spacing = np.diff(X[np.array(reps)])
+    excursions = [max(gap[a:b + 1].max(), 0.0) for a, b in zip(reps[:-1], reps[1:])]
+    slope = abs(line.original(CANVAS_WIDTH) - line.original(X[anchor])) / length
+    c = STRENGTH_COEF
+    return math.exp(c[0] + c[1] * len(reps) + c[2] * np.log(spacing).sum() + c[3] * np.log1p(excursions).sum()
+                    + c[4] * math.log(length) + c[5] * slope)
+
+
+def _classify(res, sup):
+    """Kind 4-11 from the drawn resistance and support records; None if they cross at the later start or diverge."""
+    def slope(p):
+        return -(p["y2"] - p["y1"]) / (p["x2"] - p["x1"])
+
+    def y_at(p, x):
+        return p["y1"] + (p["y2"] - p["y1"]) * (x - p["x1"]) / (p["x2"] - p["x1"])
+    sr, ss = slope(res), slope(sup)
+    xs = max(res["x1"], sup["x1"])
+    w0, w1 = y_at(sup, xs) - y_at(res, xs), y_at(sup, CANVAS_WIDTH) - y_at(res, CANVAS_WIDTH)
+    if w0 <= 0:
+        return None
+    if sr == 0 and ss == 0:
+        return 11
+    if abs(sr - ss) <= PARALLEL_TOL:
+        return 9 if sr > 0 else 10 if sr < 0 else 11
+    if w1 > w0:
+        return None
+    if sr == 0:
+        return 6
+    if ss == 0:
+        return 7
+    if sr > 0 and ss > 0:
+        return 4
+    if sr < 0 and ss < 0:
+        return 5
+    return 8
+
+
+def _record(kind, strength, status, bounces, x1, y1, x2, y2, x3=0, y3=0, x4=0, y4=0):
+    return {"kind": kind, "strength": strength, "status": status, "bounces": bounces,
+            "x1": x1, "y1": y1, "x2": x2, "y2": y2, "x3": x3, "y3": y3, "x4": x4, "y4": y4}
+
+
+def _kind1_level(open_, close, unit, high_range, px_per_price):
+    """Half-gridline with the most major body swings (extreme for >= 15 bars both sides), ties to the level nearest the last close."""
+    tops, bottoms = np.maximum(open_, close), np.minimum(open_, close)
+    votes = {}
+    for k in range(len(close)):
+        for value, top in ((tops[k], True), (bottoms[k], False)):
+            series = -tops if top else bottoms
+            if min(extremity(series, k, True)) >= KIND1_SWING_ORDER:
+                level = round(value / (unit / 2))
+                votes[level] = votes.get(level, 0) + 1
+    if not votes:
+        return None
+    level = max(votes, key=lambda k: (votes[k], -abs(k * unit / 2 - close[-1])))
+    return math.floor((high_range - level * unit / 2) * px_per_price + 1e-9)
+
+
+def detect(open_, high, low, close) -> list[dict]:
+    """Pattern records for the last 200 daily bars (OHLC sequences of equal length >= 200)."""
+    open_, high, low, close = (np.asarray(a, float)[-WINDOW_BARS:] for a in (open_, high, low, close))
+    low_range, high_range = nice_range(float(high.max()), float(low.min()))
+    unit = nice_unit(float(high.max()), float(low.min()))
+    px_per_price = CANVAS_HEIGHT / (high_range - low_range)
+    o, c = to_pixels(open_, low_range, high_range), to_pixels(close, low_range, high_range)
+    records = []
+
+    level = _kind1_level(open_, close, unit, high_range, px_per_price)
+    if level is not None:
+        records.append(_record(KIND_LEVEL, None, status_from_distance(abs(c[-1] - level)), 0, 0, level, 600, level))
+
+    lines = {}
     for kind in (KIND_RESISTANCE, KIND_SUPPORT):
-        candidates = candidate_lines(close_pixels, kind)
-        if not candidates:
+        top = kind == KIND_RESISTANCE
+        body = np.minimum(o, c) if top else np.maximum(o, c)
+        price = high_range - body / px_per_price
+        line = _select_line(body, top, price, unit, high_range, px_per_price)
+        if line is not None:
+            lines[kind] = (line, body)
+
+    if len(lines) == 2:  # channel slope averaging (exp. 61-65): rotate both about the midpoint of their drawn segment
+        (r, _), (s, _) = lines[KIND_RESISTANCE], lines[KIND_SUPPORT]
+        if not (r.flat and s.flat) and abs(r.slope - s.slope) < CHANNEL_SLOPE_DIFF:
+            average = (r.slope + s.slope) / 2
+            for line in (r, s):
+                mid = (line.x0 + CANVAS_WIDTH) / 2
+                line.drawn_y0 = float(line.original(mid)) - average * (mid - line.x0)
+                line.drawn_slope = average
+
+    shown = {}
+    for kind, (line, body) in lines.items():
+        sign = 1 if kind == KIND_RESISTANCE else -1
+        gap = sign * (body - line.original(X))
+        strength = _line_strength(gap, line, line.anchor)
+        if strength is None or strength < MIN_LINE_STRENGTH:
             continue
-        best = max(candidates, key=lambda line: line.score)
-        slope = (best.y2 - best.y1) / (best.x2 - best.x1) * PIXELS_PER_BAR
-        line_pixels = best.y1 + slope * (bars - best.anchor_bar)
-        best.bounces = count_bounces(close_pixels, line_pixels, best.anchor_bar)
-        best.status = line_status(close_pixels[-1], line_pixels[-1], kind)
-        result.append(best)
-    return result
+        bounces = len(touch_clusters(gap[:WINDOW_BARS - BOUNCE_SKIP_LAST], line.anchor, tol=BOUNCE_TOL_PX))
+        x1, y1, y2 = int(math.floor(X[line.anchor])), int(math.floor(line.drawn(X[line.anchor]))), int(math.floor(line.drawn(CANVAS_WIDTH)))
+        status = status_from_distance((c[-1] - y2) if kind == KIND_RESISTANCE else (y2 - c[-1]))
+        rec = _record(kind, strength, status, bounces, x1, y1, 600, y2)
+        records.append(rec)
+        shown[kind] = (rec, line)
+        if line.flat and bounces >= 2:  # kinds 12-15 (exp. 129)
+            top = kind == KIND_RESISTANCE
+            level_price = high_range - (y1 + 0.5) / px_per_price
+            extreme = np.maximum(open_, close).max() if top else np.minimum(open_, close).min()
+            distance = ((extreme - level_price) if top else (level_price - extreme)) * px_per_price
+            if distance <= SHAPE_EXTREME_PX and CANVAS_WIDTH - x1 <= SHAPE_MAX_LENGTH_PX:
+                shape = (12 if top else 13) + (2 if bounces >= 3 else 0)
+                grade = 1 if strength < 700 else 2 if strength < 1100 else 3
+                records.append(_record(shape, grade, status, bounces, x1, y1, 600, y2))
+
+    if len(shown) == 2:  # kinds 4-11: exact composition rules
+        res, sup = shown[KIND_RESISTANCE][0], shown[KIND_SUPPORT][0]
+        kind = _classify(res, sup)
+        if kind is not None:
+            records.append(_record(kind, math.sqrt(res["strength"] * sup["strength"]), min(res["status"], sup["status"]),
+                                   math.ceil((res["bounces"] + sup["bounces"]) / 2),
+                                   res["x1"], res["y1"], res["x2"], res["y2"], sup["x1"], sup["y1"], sup["x2"], sup["y2"]))
+    return records

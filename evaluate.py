@@ -1,9 +1,12 @@
-"""Compare finviz_patterns with saved responses of Finviz's chart JSON (one file per ticker, as returned by the quote endpoint with patterns enabled).
+"""End-to-end comparison of finviz_patterns.detect with saved Finviz quote responses (daily, 200 bars, patterns=true).
 You must collect the responses yourself (mind Finviz's terms); none are shipped here.
-Usage: python evaluate.py DIRECTORY_WITH_JSON_FILES
+Usage: python evaluate.py DIRECTORY_WITH_JSON_FILES   (files named *_b<N>.json or *_t<N>.json are skipped)
 """
 import glob
 import json
+import math
+import os
+import re
 import sys
 
 import numpy as np
@@ -11,43 +14,60 @@ import numpy as np
 import finviz_patterns as fp
 
 
+def same_line(a, b):
+    return abs(a["x1"] - b["x1"]) <= 6 and abs(a["y2"] - b["y2"]) <= 8
+
+
 def main(directory: str) -> None:
-    range_match = windows = 0
-    status_ok = status_total = 0
-    recalled = recall_total = 0
-    bounce_exact = bounce_total = 0
-    for path in sorted(glob.glob(f"{directory}/*.json")):
-        data = json.load(open(path))
-        if len(data.get("close", [])) != fp.WINDOW_BARS or not data.get("patterns"):
+    counts = {}
+
+    def add(name, ok):
+        hit, total = counts.get(name, (0, 0))
+        counts[name] = (hit + bool(ok), total + 1)
+
+    log_err = []
+    for path in sorted(glob.glob(os.path.join(directory, "*.json"))):
+        if re.search(r"_(b\d+|t\d+)\.json$", path):
             continue
-        windows += 1
+        data = json.load(open(path))
+        if "_error" in data or len(data.get("close", [])) != fp.WINDOW_BARS or not data.get("patterns"):
+            continue
         low_range, high_range = fp.nice_range(max(data["high"]), min(data["low"]))
-        range_match += abs(low_range - data["patternsMinRange"]) < 1e-6 and abs(high_range - data["patternsMaxRange"]) < 1e-6
-        close_pixels = fp.to_pixels(data["close"], data["patternsMinRange"], data["patternsMaxRange"])
-        mine = {line.kind: line for line in fp.detect(data["close"], data["high"], data["low"])}
-        for pattern in data["patterns"]:
-            if pattern["kind"] not in (fp.KIND_RESISTANCE, fp.KIND_SUPPORT) or pattern["x2"] <= pattern["x1"]:
-                continue
-            line_end = pattern["y1"] + (pattern["y2"] - pattern["y1"]) * (597 - pattern["x1"]) / (pattern["x2"] - pattern["x1"])
-            status_total += 1
-            status_ok += fp.line_status(close_pixels[-1], line_end, pattern["kind"]) == pattern["status"]
-            bars = np.arange(fp.WINDOW_BARS)
-            line_pixels = pattern["y1"] + (pattern["y2"] - pattern["y1"]) * (3.0 * bars - pattern["x1"]) / (pattern["x2"] - pattern["x1"])
-            bounce_total += 1
-            bounce_exact += fp.count_bounces(close_pixels, line_pixels, int(round(pattern["x1"] / 3.0))) == pattern["bounces"]
+        add("price range exact", abs(low_range - data["patternsMinRange"]) < 1e-6 and abs(high_range - data["patternsMaxRange"]) < 1e-6)
+        mine = fp.detect(data["open"], data["high"], data["low"], data["close"])
+        theirs = data["patterns"]
         for kind in (fp.KIND_RESISTANCE, fp.KIND_SUPPORT):
-            finviz_lines = [p for p in data["patterns"] if p["kind"] == kind and p["x2"] > p["x1"]]
-            if not finviz_lines:
+            f = [p for p in theirs if p["kind"] == kind]
+            m = [p for p in mine if p["kind"] == kind]
+            add("kind 2/3 present in both or neither", bool(f) == bool(m))
+            if not f:
                 continue
-            strongest = max(finviz_lines, key=lambda p: p["strength"])
-            recall_total += 1
-            if any(abs(line.anchor_bar - round(strongest["x1"] / 3.0)) <= 3 and abs(line.y2 - (strongest["y1"] + (strongest["y2"] - strongest["y1"]) * (line.x2 - strongest["x1"]) / (strongest["x2"] - strongest["x1"]))) <= 8 for line in fp.candidate_lines(close_pixels, kind)):
-                recalled += 1
-    print(f"windows {windows}")
-    print(f"price range reproduced exactly: {range_match}/{windows}")
-    print(f"status reproduced: {status_ok}/{status_total} = {status_ok / status_total:.3f}")
-    print(f"bounces reproduced exactly: {bounce_exact}/{bounce_total} = {bounce_exact / bounce_total:.3f}")
-    print(f"strongest Finviz line present among my candidates: {recalled}/{recall_total} = {recalled / recall_total:.3f}")
+            strongest = max(f, key=lambda p: p["strength"])
+            add("kind 2/3 line = Finviz strongest line", m and same_line(m[0], strongest))
+            match = [p for p in f if m and same_line(m[0], p)]
+            add("kind 2/3 line = one of Finviz's lines", bool(match))
+            if match:
+                add("  given a match: status", m[0]["status"] == match[0]["status"])
+                add("  given a match: bounces", m[0]["bounces"] == match[0]["bounces"])
+                add("  given a match: exact x1 and y2 (+-1 px)", m[0]["x1"] == match[0]["x1"] and abs(m[0]["y2"] - match[0]["y2"]) <= 1)
+                log_err.append(math.log(m[0]["strength"]) - math.log(match[0]["strength"]))
+        f1 = [p for p in theirs if p["kind"] == 1]
+        m1 = [p for p in mine if p["kind"] == 1]
+        if f1:
+            add("kind 1 level exact (when Finviz shows one)", m1 and m1[0]["y1"] == f1[0]["y1"])
+        f2 = [p for p in theirs if 4 <= p["kind"] <= 11]
+        m2 = [p for p in mine if 4 <= p["kind"] <= 11]
+        add("kinds 4-11 present in both or neither", bool(f2) == bool(m2))
+        if f2 and m2:
+            add("  both present: same kind", m2[0]["kind"] in [p["kind"] for p in f2])
+        f3 = sorted(p["kind"] for p in theirs if 12 <= p["kind"] <= 15)
+        m3 = sorted(p["kind"] for p in mine if 12 <= p["kind"] <= 15)
+        add("kinds 12-15 identical set", f3 == m3)
+    for name, (hit, total) in counts.items():
+        print(f"{name:48s} {hit:4d}/{total:<4d} = {hit / total:.3f}")
+    if log_err:
+        e = np.array(log_err)
+        print(f"{'  given a match: log strength error':48s} median abs {np.median(np.abs(e)):.3f}, mean {e.mean():+.3f}, within x2: {np.mean(np.abs(e) <= math.log(2)):.3f}")
 
 
 if __name__ == "__main__":

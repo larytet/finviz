@@ -346,3 +346,21 @@ Pre-window history (44 lines, 1000-bar tickers): partial corr (ctrl slope, lengt
 ### Exp 138 - kinds 16/17 (head and shoulders top / inverse), 17 + 1 cases (explore_hs*.py)
 Points: (x1,y1) left shoulder, (x2,y2) head, (x3,y3) right shoulder, all on body extremes (open or close); the head is also the start of a shown kind 2 (16) or kind 3 (17) line. Head = window's extreme body in 16/18; left shoulder is usually the extreme of everything before it, right shoulder the extreme of everything after it (right order = bars to the end, typically 20-25 bars before the end).
 Three consecutive body pivots with order >= 20 (right edge >= 5) and the middle one most extreme: exact triple 11/18. Reporting filter not found: triples exist in 340 non-reported window sides; conjunction prom >= 19 px, depth >= 85, width >= 84 bars, close >= 20 px beyond the right shoulder, right shoulder within 68 bars, keeps 12/13 with 74 false positives. Strength is a grade 1-2. Partial.
+
+### Exp 139 - end-to-end generator (finviz_patterns.detect rewritten, evaluate.py end to end)
+detect(open, high, low, close) now outputs Finviz-style records for kinds 1, 2/3, 4-11 and 12-15 from the best rules (pair-score selection, half-gridline
+snapping, channel averaging, bounces tol 9 ignoring last 3 bars, exp. 69 strength with the 100 display threshold, exact kinds 4-11 composition, shape rule).
+| metric | set 1 | set 2 | set 3 |
+|---|---|---|---|
+| kind 2/3 presence agrees | 0.955 | 0.922 | 0.927 |
+| line = strongest Finviz line | 0.467 | 0.438 | 0.428 |
+| line = any Finviz line | 0.504 | 0.496 | 0.479 |
+| given match: status | 0.960 | 0.961 | 0.945 |
+| given match: bounces | 0.813 | 0.788 | 0.775 |
+| given match: x1 and y2 within 1 px | 0.669 | 0.648 | 0.613 |
+| given match: strength within x2 (median abs log err 0.67, bias -0.15) | 0.518 | 0.514 | 0.502 |
+| kind 1 exact | 0.407 | 0.352 | 0.362 |
+| kinds 4-11 presence agrees | 0.571 | 0.625 | 0.638 |
+| both present: same kind | 0.613 | 0.640 | 0.537 |
+| kinds 12-15 identical set | 0.930 | 0.927 | 0.908 |
+Synthetic tests updated (7 pass). README rewritten with the current algorithm.
