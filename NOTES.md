@@ -748,3 +748,9 @@ Finviz's strongest line is missing from the candidates in 474 of 2511 window-kin
 Sloped strongest lines whose anchor has order < 10 (285): 207 are not channel lines and start on a body, 72 are channel lines. Their min order is spread over 2-9; right order >= 10 in 0.64, left in 0.28.
 Candidates and top-1 with the exp-212 weights (refit in brackets): min order 10 0.811 / 0.496; 7 0.867 / 0.501 (0.501); 5 0.897 / 0.499 (0.499); right >= 10 and left >= 3 0.880 / 0.495 (0.496). Coverage rises 6-9 points but the score barely uses it.
 detect with order 7, sets 1/2/3/4: strongest line 0.507/0.476/0.466/0.507 -> 0.502/0.476/0.475/0.515 (pooled 1241 -> 1251 of 2511); one of Finviz's lines 0.534/0.524/0.519/0.545; kinds 4-11 presence 0.686/0.688/0.691/0.670; bounces given a match 0.881/0.873/0.843/0.822. Adopted.
+
+### Exp 216 - strength: touch closeness, pivot order, age of the last touch (explore_svar.py, explore_selW216.py)
+On 1341 detect-matched lines (exp-211 form, base R^2 0.585): excursions from the far body side 0.582, the far wick 0.575, closes 0.581 (body stays best); + sum log(1+|pivot gap|) 0.592; + sum log(1+pivot order) 0.588; + bars after the last pivot 0.595; all three 0.608 (free), 0.603 with the e and d exponents fixed at 1 and 1/2.
+Adopted: STRENGTH_COEF = (12.267, -2.48, -1.211, -1.429, 0.425, -0.184, -0.129, 0.086, -0.82). The selection feature and the shown line's strength now share one function (_log_strength_of).
+Pair weights re-searched on a new candidate cache (anchor order 7, new strength): 0.4962 -> 0.5010; PAIR_WEIGHTS = (-1.883, -0.593, 0.806, 1.118, 0.424, 0.706, 1.489, -4.32, 3.166, 0.405).
+End to end, sets 1/2/3/4: strongest line 0.504/0.474/0.481/0.514 (pooled 1253 of 2511); one of Finviz's lines 0.540/0.518/0.527/0.544; strength within x2 0.604/0.615/0.558/0.560 (pooled 0.556 -> 0.577); bounces 0.886/0.877/0.853/0.818; kinds 4-11 presence 0.700/0.698/0.699/0.677; kinds 12-15 0.941/0.927/0.911/0.929.

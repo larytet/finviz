@@ -27,11 +27,13 @@ and `evaluate.py` runs on responses you collect yourself (check Finviz's terms b
    10 px beyond the line. Pivots count as a new bounce only if more than 10 bars and at least 15 px of excursion separate them
    from the previous one (83% exact on Finviz's own lines, up from 74% for plain touch clusters).
 7. **Strength** of a line (approximate), a power law over the bounce pivots of item 6:
-   S = exp(13.067 - 2.371 n) * prod(e_k / v) * prod(sqrt(d_k)) * L^-1.314 * exp(-1.438 |slope|) * t^0.305 * v^-0.082,
+   S = exp(12.267 - 2.48 n) * prod(e_k / v) * prod(sqrt(d_k)) * L^-1.211 * exp(-1.429 |slope|) * t^0.425 * v^-0.184
+       * prod(1 + |g_k|)^-0.129 * prod(1 + o_k)^0.086 * exp(-0.82 a / 60),
    with n the number of pivots, e_k the excursion (px, at least 1) between consecutive pivots, d_k their spacing (px), t the
-   excursion after the last pivot (px, at least 1), v the window's mean absolute close-to-close move (px) and L the length (px).
+   excursion after the last pivot (px, at least 1), v the window's mean absolute close-to-close move (px), L the length (px),
+   g_k each pivot's distance to the line (px), o_k its swing order and a the bars after the last pivot.
    So each bounce contributes (depth of the pullback before it in typical daily moves) x sqrt(distance from the previous one).
-   R^2 about 0.59 on log strength over all collected windows (exponents 1 and 1/2 fixed; free exponents give the same fit).
+   R^2 about 0.60 on log strength over all collected windows (exponents 1 and 1/2 fixed; free exponents give 0.61).
    A gradient-boosting measuring stick with many more features reaches about the same. Twin ETFs (SPY / IVV,
    GLD / BAR) get near-identical strengths,
    so the remaining error is a missing input, not noise. Same-day refetches change strengths by exact small fractions
@@ -54,14 +56,14 @@ and `evaluate.py` runs on responses you collect yourself (check Finviz's terms b
 | Piece | Set 1 | Set 2 | Set 3 | Set 4 |
 |---|---|---|---|---|
 | Price range exact | 99.0% | 99.5% | 99.6% | 99.6% |
-| Line shown = Finviz's strongest line of that kind | 50.2% | 47.6% | 47.5% | 51.5% |
-| Line shown = one of Finviz's lines | 53.4% | 52.4% | 51.9% | 54.5% |
-| Given a matching line: status | 96.3% | 95.3% | 94.4% | 94.6% |
-| Given a matching line: bounces exact | 88.1% | 87.3% | 84.3% | 82.2% |
-| Given a matching line: strength within x2 | 59.7% | 54.5% | 54.7% | 54.2% |
+| Line shown = Finviz's strongest line of that kind | 50.4% | 47.4% | 48.1% | 51.4% |
+| Line shown = one of Finviz's lines | 54.0% | 51.8% | 52.7% | 54.4% |
+| Given a matching line: status | 95.3% | 95.7% | 94.6% | 94.8% |
+| Given a matching line: bounces exact | 88.6% | 87.7% | 85.3% | 81.8% |
+| Given a matching line: strength within x2 | 60.4% | 61.5% | 55.8% | 56.0% |
 | Kind 1 level exact | 40.7% | 35.2% | 36.2% | 38.5% |
-| Kinds 12-15 identical | 94.1% | 93.2% | 91.8% | 93.0% |
-| Kinds 4-11 present in both or neither (end to end) | 68.6% | 68.8% | 69.1% | 67.0% |
+| Kinds 12-15 identical | 94.1% | 92.7% | 91.1% | 92.9% |
+| Kinds 4-11 present in both or neither (end to end) | 70.0% | 69.8% | 69.9% | 67.7% |
 | Kinds 4-11 kind from Finviz's own lines (validate.py) | 100% | 100% | 100% | 99.5% |
 | Kinds 4-11 bounces from Finviz's own lines (alternation runs of bounce pivots) | 85.4% | 85.5% | 85.5% | 87.2% |
 | Kind 2/3 bounces from Finviz's own lines (all lines, bounce pivots) | 79.1% | 78.8% | 80.3% | 76.0% |

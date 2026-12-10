@@ -29,14 +29,15 @@ SECOND_MIN_ORDER = 3       # ... and a body extreme for >= 3 bars on both sides 
 CROSS_TOL_PX = 3.0
 TOUCH_TOL_PX = 8.0
 TOUCH_GAP_BARS = 8
-PAIR_WEIGHTS = (-1.982, -0.631, 0.806, 1.42, 0.424, 0.672, 1.489, -4.32, 3.166, 0.405)  # exp 212: top-1 search on sets 1-4 (last: log strength)
+PAIR_WEIGHTS = (-1.883, -0.593, 0.806, 1.118, 0.424, 0.706, 1.489, -4.32, 3.166, 0.405)  # exp 216: top-1 search on sets 1-4 (last: log strength)
 CHANNEL_SLOPE_DIFF = 0.1   # px/px: below this the resistance/support pair is a channel and both get the average slope
 BOUNCE_TOL_PX = 7.0        # exp. 208: a bounce is a body pivot (order >= 3 relative to the line) within 7 px on the intact side
 BOUNCE_BEYOND_PX = 10.0    # ... or up to 10 px beyond the line
 BOUNCE_MAJOR = (9.0, 20)   # ... major pivots (order >= 20) count up to 9 px on the intact side
 BOUNCE_PIVOT_ORDER = 3
 BOUNCE_NEW_BARS, BOUNCE_NEW_PX = 10, 15.0  # a new bounce needs > 10 bars and >= 15 px of excursion since the previous one
-STRENGTH_COEF = (13.067, -2.371, -1.314, -1.438, 0.305, -0.082)  # exp 211: c0, n, log L, |slope|, log tail, log v (fit on sets 1-4)
+STRENGTH_COEF = (12.267, -2.48, -1.211, -1.429, 0.425, -0.184, -0.129, 0.086, -0.82)  # exp 216: c0, n, log L, |slope|, log tail, log v,
+#   sum log(1+|touch gap|), sum log(1+pivot order), bars after the last touch / 60 (fit on sets 1-4; exponents of e/v and d fixed at 1 and 1/2)
 STRENGTH_TOUCH_TOL_PX = 10.0  # exp. 183: strength touches use a 10 px band and a 3-bar merge gap
 STRENGTH_TOUCH_GAP_BARS = 3
 MIN_LINE_STRENGTH = 100.0  # exp. 131: weaker lines are not shown
@@ -126,17 +127,35 @@ class _Line:
         return self.drawn_y0 + self.drawn_slope * (np.asarray(x, float) - self.x0)
 
 
-def _log_strength(gap, anchor, second, typical_move, slope):
-    """Log of the exp. 211 strength over the bounce pivots; None with fewer than 2 pivots."""
-    reps = _bounce_bars(gap, anchor, second)
-    if len(reps) < 2:
-        return None
+def _pivot_order(gap, k):
+    """Bars on each side of k whose line distance is not smaller (min of left and right)."""
+    left = 0
+    while k - left - 1 >= 0 and gap[k - left - 1] >= gap[k]:
+        left += 1
+    right = 0
+    while k + right + 1 < len(gap) and gap[k + right + 1] >= gap[k]:
+        right += 1
+    return min(left, right)
+
+
+def _log_strength_of(gap, reps, anchor, typical_move, slope):
+    """Exp. 216: log strength over the touch points reps (>= 2): exp. 211 power law plus touch closeness, pivot order and
+    the age of the last touch."""
     spacing = np.diff(X[np.array(reps)])
     excursions = np.array([max(gap[a:b + 1].max(), 1.0) for a, b in zip(reps[:-1], reps[1:])])
     tail = max(gap[reps[-1]:].max(), 1.0)
+    closeness = np.log1p(np.abs(gap[np.array(reps)])).sum()
+    orders = sum(math.log1p(min(_pivot_order(gap, k), 200)) for k in reps)
     c = STRENGTH_COEF
     return (c[0] + c[1] * len(reps) + np.log(excursions / typical_move).sum() + 0.5 * np.log(spacing).sum()
-            + c[2] * math.log(CANVAS_WIDTH - X[anchor]) + c[3] * abs(slope) + c[4] * math.log(tail) + c[5] * math.log(typical_move))
+            + c[2] * math.log(CANVAS_WIDTH - X[anchor]) + c[3] * abs(slope) + c[4] * math.log(tail) + c[5] * math.log(typical_move)
+            + c[6] * closeness + c[7] * orders + c[8] * (WINDOW_BARS - 1 - reps[-1]) / 60)
+
+
+def _log_strength(gap, anchor, second, typical_move, slope):
+    """Log strength over the bounce pivots; None with fewer than 2 pivots."""
+    reps = _bounce_bars(gap, anchor, second)
+    return _log_strength_of(gap, reps, anchor, typical_move, slope) if len(reps) >= 2 else None
 
 
 def _select_line(body, top, price, unit, high_range, px_per_price, typical_move):
@@ -189,22 +208,14 @@ def _select_line(body, top, price, unit, high_range, px_per_price, typical_move)
 
 
 def _line_strength(gap, line, anchor, typical_move):
-    """Exp. 211 power form over the bounce pivots: S = exp(c0 + c1 n) * prod(e_k / v) * prod(sqrt(d_k)) * L^c4 * exp(c5 |slope|)
-    * t^c6 * v^c7, with e_k the excursion (px, >= 1) between consecutive pivots, d_k their spacing (px), t the excursion after the
-    last pivot (px, >= 1), v the window's mean absolute close-to-close move (px) and L the length (px)."""
-    reps = _bounce_bars(gap, anchor, line.second)  # exp. 210: the bounce pivots (exp. 208)
-    if len(reps) < 2:  # fallback: touch clusters
+    """Strength of a shown line (exp. 216 formula over its bounce pivots; touch clusters if it has fewer than 2 pivots)."""
+    reps = _bounce_bars(gap, anchor, line.second)
+    if len(reps) < 2:
         reps = touch_clusters(gap, anchor, tol=STRENGTH_TOUCH_TOL_PX, merge_bars=STRENGTH_TOUCH_GAP_BARS)
-    length = CANVAS_WIDTH - X[anchor]
     if len(reps) < 2:
         return None
-    spacing = np.diff(X[np.array(reps)])
-    excursions = np.array([max(gap[a:b + 1].max(), 1.0) for a, b in zip(reps[:-1], reps[1:])])
-    tail = max(gap[reps[-1]:].max(), 1.0)
-    slope = abs(line.original(CANVAS_WIDTH) - line.original(X[anchor])) / length
-    c = STRENGTH_COEF
-    return math.exp(c[0] + c[1] * len(reps) + np.log(excursions / typical_move).sum() + 0.5 * np.log(spacing).sum()
-                    + c[2] * math.log(length) + c[3] * slope + c[4] * math.log(tail) + c[5] * math.log(typical_move))
+    slope = abs(line.original(CANVAS_WIDTH) - line.original(X[anchor])) / (CANVAS_WIDTH - X[anchor])
+    return math.exp(_log_strength_of(gap, reps, anchor, typical_move, slope))
 
 
 def _classify(res, sup):
