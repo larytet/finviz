@@ -1,6 +1,6 @@
 import pickle, numpy as np, collections
 from sklearn.ensemble import HistGradientBoostingClassifier
-rows=pickle.load(open("/tmp/pairrows_1,2,3.pkl","rb"))
+import os; rows=pickle.load(open("/tmp/pairrows_"+os.environ.get("FV_SETS","1,2,3")+".pkl","rb"))
 G=collections.defaultdict(list)
 for _,g,y,f in rows: G[g].append((y,f))
 keys=sorted(rows[0][3].keys()); print(keys)
