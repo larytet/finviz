@@ -3,7 +3,7 @@ sys.path.insert(0, os.path.expanduser("~/fvr/fvtop"))
 import finviz_patterns as fp
 import hz_common
 from rules import X, pxw, order, nice_unit, half_grid_index, same
-cache="/tmp/sel216.pkl"
+cache="/tmp/sel218.pkl"
 if os.path.exists(cache): D=pickle.load(open(cache,"rb"))
 else:
     hz_common.SETS=["1","2","3","4"]; D=[]

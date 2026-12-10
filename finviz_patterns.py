@@ -29,15 +29,15 @@ SECOND_MIN_ORDER = 3       # ... and a body extreme for >= 3 bars on both sides 
 CROSS_TOL_PX = 3.0
 TOUCH_TOL_PX = 8.0
 TOUCH_GAP_BARS = 8
-PAIR_WEIGHTS = (-1.883, -0.593, 0.806, 1.118, 0.424, 0.706, 1.489, -4.32, 3.166, 0.405)  # exp 216: top-1 search on sets 1-4 (last: log strength)
+PAIR_WEIGHTS = (-1.977, -0.62, 0.359, 1.062, 0.424, 0.741, 1.489, -4.32, 3.166, 0.759)  # exp 218: top-1 search on sets 1-4 (last: log strength)
 CHANNEL_SLOPE_DIFF = 0.1   # px/px: below this the resistance/support pair is a channel and both get the average slope
 BOUNCE_TOL_PX = 7.0        # exp. 208: a bounce is a body pivot (order >= 3 relative to the line) within 7 px on the intact side
 BOUNCE_BEYOND_PX = 10.0    # ... or up to 10 px beyond the line
 BOUNCE_MAJOR = (9.0, 20)   # ... major pivots (order >= 20) count up to 9 px on the intact side
 BOUNCE_PIVOT_ORDER = 3
 BOUNCE_NEW_BARS, BOUNCE_NEW_PX = 10, 15.0  # a new bounce needs > 10 bars and >= 15 px of excursion since the previous one
-STRENGTH_COEF = (12.267, -2.48, -1.211, -1.429, 0.425, -0.184, -0.129, 0.086, -0.82)  # exp 216: c0, n, log L, |slope|, log tail, log v,
-#   sum log(1+|touch gap|), sum log(1+pivot order), bars after the last touch / 60 (fit on sets 1-4; exponents of e/v and d fixed at 1 and 1/2)
+STRENGTH_COEF = (7.482, -0.614, -1.796, -0.184, -0.117, 0.094, -1.499, -0.073)  # exp 218: c0, n, |slope|, log v, sum log(1+|touch gap|),
+#   sum log(1+pivot order), bars after the last touch / 60, last-bar gap / v (fit on sets 1-4)
 STRENGTH_TOUCH_TOL_PX = 10.0  # exp. 183: strength touches use a 10 px band and a 3-bar merge gap
 STRENGTH_TOUCH_GAP_BARS = 3
 MIN_LINE_STRENGTH = 100.0  # exp. 131: weaker lines are not shown
@@ -139,17 +139,20 @@ def _pivot_order(gap, k):
 
 
 def _log_strength_of(gap, reps, anchor, typical_move, slope):
-    """Exp. 216: log strength over the touch points reps (>= 2): exp. 211 power law plus touch closeness, pivot order and
-    the age of the last touch."""
-    spacing = np.diff(X[np.array(reps)])
+    """Exp. 218: log strength over the touch points reps (>= 2):
+    c0 + c1 n + sum log(e_k / v) + log(t / m) + c2 |slope| + c3 log v + c4 sum log(1 + |g_k|) + c5 sum log(1 + o_k) + c6 a / 60
+    + c7 g_last / v, with e_k the excursions between touches, t the excursion after the last touch, m the largest excursion since
+    the anchor (all px, >= 1), g_k the touch distances, o_k their pivot orders, a the bars after the last touch and g_last the
+    last bar's distance from the line."""
     excursions = np.array([max(gap[a:b + 1].max(), 1.0) for a, b in zip(reps[:-1], reps[1:])])
     tail = max(gap[reps[-1]:].max(), 1.0)
+    largest = max(gap[anchor:].max(), 1.0)
     closeness = np.log1p(np.abs(gap[np.array(reps)])).sum()
     orders = sum(math.log1p(min(_pivot_order(gap, k), 200)) for k in reps)
     c = STRENGTH_COEF
-    return (c[0] + c[1] * len(reps) + np.log(excursions / typical_move).sum() + 0.5 * np.log(spacing).sum()
-            + c[2] * math.log(CANVAS_WIDTH - X[anchor]) + c[3] * abs(slope) + c[4] * math.log(tail) + c[5] * math.log(typical_move)
-            + c[6] * closeness + c[7] * orders + c[8] * (WINDOW_BARS - 1 - reps[-1]) / 60)
+    return (c[0] + c[1] * len(reps) + np.log(excursions / typical_move).sum() + math.log(tail / largest) + c[2] * abs(slope)
+            + c[3] * math.log(typical_move) + c[4] * closeness + c[5] * orders + c[6] * (WINDOW_BARS - 1 - reps[-1]) / 60
+            + c[7] * gap[-1] / typical_move)
 
 
 def _log_strength(gap, anchor, second, typical_move, slope):
