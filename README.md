@@ -50,7 +50,9 @@ and `evaluate.py` runs on responses you collect yourself (check Finviz's terms b
    later line's start (last 2 bars ignored), merge consecutive touches on the same line, and count the runs (at least 3).
    A valid pair is reported only with >= 3 such runs and if the lines start within 80 bars of each other or the earlier line already had
    >= 2 touches before the later one started (88-90% of valid pairs classified correctly).
-9. **Kind 1** (horizontal level) sits on a half-gridline (multiple of half the gridline unit) in 92% of cases (100% when the range spans 8+ units; the rest are raw pixel rows near the midpoint between gridlines) and needs strength >= 1000;
+9. **Kind 1** (horizontal level) is a body price snapped to the nearest half-gridline (multiple of half the gridline unit) when it lies within about
+   9.5 px of it, else the body's own pixel row (92% of levels are on a half-gridline; all when the range spans 8+ units, where every price is within
+   9.4 px of one; the 8% off-grid levels are all within 2 px of a body and >= 9.5 px from a half-gridline). It needs strength >= 1000;
    best rule: the half-gridline with the most major body swings (extreme for >= 15 bars on both sides).
 10. **Kinds 12-15** (double / multiple top / bottom) copy a flat resistance or support line with >= 2 bounces whose level is within 16 px of the
     window's most extreme body and whose drawn length is <= 400 px; 2 bounces: double, 3+: multiple. Strength is a grade 1-3.
