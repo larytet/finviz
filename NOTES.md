@@ -668,3 +668,7 @@ Global test (fit sets 1-3, fresh set): bodies resting within 8 px above / below,
 
 ### Exp 202 - second line: fans and chains (explore_fan.py, sets 1-4)
 Twin charts show the number of lines of a kind is stable under small perturbations (15/17 agree, exp 198), so presence should be a robust property of the chart. But P(two lines) is 0.20 with a valid fan candidate (another anchor through the same j, <= 2 crossings) vs 0.18 without, and 0.22 with a valid chain candidate (anchor at the first line's j) vs 0.14 without. Not the rule.
+
+### Exp 203 - pair-score weights re-checked on the fresh set (explore_refitW.py)
+Strongest-line top-1 on Finviz's lines (train = sets 1-3 + the non-fresh part of set 4, 1840 window-kinds; fresh 671): W101 0.450 / 0.441; set-1 weights W101_SET1 0.461 / 0.458; conditional logit refit on train 0.456 / 0.449.
+detect switched to W101_SET1: strongest line 0.464/0.449/0.438/0.464/0.458 -> 0.489/0.463/0.430/0.479/0.471 (sets 1/2/3/4/fresh; set 1 is in-sample for these weights). Out of sample (sets 2-4) pooled 0.454 -> 0.462. Kinds 4-11 presence set 4 0.660 -> 0.645; kinds 12-15 set 4 0.918 -> 0.927.

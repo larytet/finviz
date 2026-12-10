@@ -44,13 +44,13 @@ and `evaluate.py` runs on responses you collect yourself (check Finviz's terms b
 | Piece | Set 1 | Set 2 | Set 3 | Set 4 (held out) |
 |---|---|---|---|---|
 | Price range exact | 99.0% | 99.5% | 99.6% | 99.6% |
-| Line shown = Finviz's strongest line of that kind | 46.4% | 44.9% | 43.8% | 46.4% |
-| Line shown = one of Finviz's lines | 50.2% | 50.4% | 48.9% | 49.3% |
+| Line shown = Finviz's strongest line of that kind | 48.9% | 46.3% | 43.0% | 47.9% |
+| Line shown = one of Finviz's lines | 52.7% | 52.4% | 49.1% | 50.7% |
 | Given a matching line: status | 96.4% | 96.2% | 95.3% | 95.1% |
 | Given a matching line: bounces exact | 81.2% | 78.6% | 79.9% | 78.4% |
-| Given a matching line: strength within x2 | 54.9% | 59.3% | 56.8% | 55.8% |
+| Given a matching line: strength within x2 | 54.6% | 59.3% | 56.0% | 55.7% |
 | Kind 1 level exact | 40.7% | 35.2% | 36.2% | 38.5% |
-| Kinds 12-15 identical | 93.4% | 92.7% | 90.4% | 91.8% |
+| Kinds 12-15 identical | 93.7% | 93.2% | 90.4% | 92.7% |
 | Kinds 4-11 kind from Finviz's own lines (validate.py) | 100% | 100% | 100% | 99.5% |
 | Kinds 4-11 bounces from Finviz's own lines (alternation runs) | 81.1% | 82.1% | 78.0% | 79.9% |
 | Kinds 4-11: valid pair of Finviz's lines reported or not | 87.9% | 90.4% | 87.8% | 86.1% |

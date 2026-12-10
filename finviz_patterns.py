@@ -29,7 +29,7 @@ SECOND_MIN_ORDER = 3       # ... and a body extreme for >= 3 bars on both sides 
 CROSS_TOL_PX = 3.0
 TOUCH_TOL_PX = 8.0
 TOUCH_GAP_BARS = 8
-PAIR_WEIGHTS = (-1.8, -0.6, 0.7, 1.6, 0.5, 0.8, 1.7, -5.2, 3.1)
+PAIR_WEIGHTS = (-2.074, -0.535, 0.888, 1.694, 0.561, 0.581, 1.773, -6.126, 3.524)
 CHANNEL_SLOPE_DIFF = 0.1   # px/px: below this the resistance/support pair is a channel and both get the average slope
 BOUNCE_TOL_PX = 7.0        # exp. 185: bounces counted with 7 px tolerance (was 9, exp. 128), ignoring the last 3 bars
 BOUNCE_SKIP_LAST = 3
