@@ -82,3 +82,29 @@ Scripts live in research/ and run on the ML node venv (numpy 2.0.2, scipy 1.13.1
 - Line construction (partial): anchor = major body pivot (extreme for >= 10 bars both sides), second point = the most significant recent body pivot (last ~60 bars), line from anchor through it; a few later bodies may cross.
 - Selection: experiment 44 reproduces Finviz's strongest resistance / support line in 43.7% of window-kinds.
 - Strength (kinds 2, 3): still best = session 1 formula, R^2 ~0.59; pixel geometry provably does not determine it (exp. 37).
+
+## Session 3: second collection /src/finviz_samples/new_2026-12-10 (193 new 200-bar windows, 192 with patterns; 20 known tickers with barsCount 100/300/500/1000)
+
+| # | Experiment | Result |
+|---|---|---|
+| 47 | Same ticker, barsCount 100/300/500/1000 (fetched together) | patterns identical across all four (kinds, coordinates, strength, bounces, status), 20/20 tickers. Requested history does not matter |
+| 48 | Which window/range is the pattern frame? | nice_range of the LAST 200 bars of the b1000 file = frame of the late patterns, 20/20. The patternsMinRange/MaxRange FIELD follows the requested bar count (b100 shows the last-100 range) while coordinates stay in the 200-bar frame: a Finviz quirk |
+| 49 | Early (b200, ~12:40 UTC) vs late (b100..b1000) snapshots of the same tickers | only bar 199 (today's forming bar) differs in 17/17 same-date tickers; earlier bars identical. Patterns are recomputed on live data, not cached across days |
+| 50 | Same-geometry, same-bounce lines across the two snapshots (57) | strength ratio 0.75-1.85 (log std 0.137), direction differs between lines of one ticker; corr with change in last-close gap -0.11, with last-bar range -0.19, with last-bar volume +0.17. Strength reads the current bar, mechanism unknown; small effect next to the cross-line residual (~1.0) |
+| 51 | Out-of-sample validation (research/validate.py, rules frozen from sessions 1-2) on the 192 new windows | see table below |
+| 52 | The one kind miss out of sample (CGCB, wedge whose lines cross 3 px before x=600) | rule change: reject a pair only if crossed at the later start; converging past the apex at x=600 stays a pattern. 206/206 and 145/145 after the fix |
+
+### Validation: in-sample (287 windows) vs out-of-sample (192 new windows)
+
+| Rule | In-sample | Out-of-sample |
+|---|---|---|
+| price range (nice_range) | 284/287 = 99.0% | 191/192 = 99.5% |
+| x1 = floor(bar*600/199) | 717/717 | 457/457 |
+| status kinds 2,3 | 688/717 = 96.0% | 438/457 = 95.8% |
+| status kind 1 | 218/221 = 98.6% | 122/125 = 97.6% |
+| kinds 4-11: components, sqrt strength, min status | 206/206 each | 145/145 each |
+| kinds 4-11: kind from slopes (with exp. 52 fix) | 206/206 | 145/145 |
+| sloped anchor y1 = floor(open or close px) | 497/650 = 76.5% | 306/411 = 74.5% |
+| bounces kinds 2,3 exact | 518/717 = 72.2% | 298/457 = 65.2% |
+| selection: top-1 = Finviz strongest line | 241/552 = 43.7% | 123/361 = 34.1% |
+| strength formula, fixed coefficients, R^2 of log strength | 0.590 | 0.540 |

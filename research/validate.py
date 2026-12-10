@@ -1,0 +1,63 @@
+"""Out-of-sample check of every rule found so far. Usage: python validate.py DIR (DIR with daily_<T>.json 200-bar windows; *_b<N>.json are skipped)."""
+import glob, json, os, sys, math, numpy as np
+from feats import X, px, line_y
+from touches import touch_clusters
+from rules import classify, same, order, gaps_for
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import finviz_patterns as fp
+def load(d):
+    out=[]
+    for p in sorted(glob.glob(os.path.join(d,"daily_*.json"))):
+        if "_b" in os.path.basename(p): continue
+        w=json.load(open(p))
+        if "_error" in w or len(w.get("close",[]))!=200 or not w.get("patterns"): continue
+        out.append(w)
+    return out
+def st(v): return 2 if v>50 else 1 if v>10 else 0 if v>=-12 else -1 if v>=-50 else -2
+COEF=np.array([11.817,-3.072,0.741,0.347,-0.757,-1.619])
+def select_line(w, kind, recent=60, minA=10, max_cross=6, tol=3):
+    o,c=px(w["open"],w),px(w["close"],w); top=kind==2; s=np.minimum(o,c) if top else np.maximum(o,c); sg=1 if top else -1
+    ords=[order(s,j,top) for j in range(200)]; j=max(range(200-recent,200),key=lambda j:ords[j][0]); C=[]
+    for i in range(0,j-2):
+        if min(ords[i])<minA: continue
+        a=(s[j]-s[i])/(X[j]-X[i]); ly=s[i]+a*(X-X[i]); g=sg*(s-ly)
+        if (g[i:]<-tol).sum()>max_cross: continue
+        C.append((len(gaps_for(g,i)),600-X[i],int(np.floor(X[i])),s[i]+a*(600-X[i])))
+    return max(C) if C else None
+def main(d):
+    W=load(d); M={}
+    def add(k,ok): a=M.setdefault(k,[0,0]); a[0]+=bool(ok); a[1]+=1
+    sy=[]; sp=[]
+    for w in W:
+        add("price range (nice_range)", abs(fp.nice_range(max(w["high"]),min(w["low"]))[0]-w["patternsMinRange"])<1e-6 and abs(fp.nice_range(max(w["high"]),min(w["low"]))[1]-w["patternsMaxRange"])<1e-6)
+        c=px(w["close"],w); L={(p["x1"],p["y1"],p["x2"],p["y2"]):p for p in w["patterns"] if p["kind"] in (2,3)}
+        for p in w["patterns"]:
+            k=p["kind"]
+            if k in (2,3):
+                add("x1 = floor(bar*600/199)", np.any(np.floor(X)==p["x1"]))
+                ly=line_y(p,np.array([600.0]))[0]; add("status kinds 2,3", st((c[-1]-ly) if k==2 else (ly-c[-1]))==p["status"])
+                reps,g,i0=touch_clusters(w,p); add("bounces kinds 2,3 (exact)", len(reps)==p["bounces"])
+                if len(reps)==p["bounces"] and len(reps)>=2:
+                    t=X[np.array(reps)]; dd=np.diff(t); segs=[g[a:b+1].max() for a,b in zip(reps[:-1],reps[1:])]; Lx=600-p["x1"]
+                    f=np.r_[1,len(reps),np.log(dd).sum(),np.sum(np.log(np.array(segs)+1)),np.log(Lx),abs(p["y2"]-p["y1"])/Lx]
+                    sy.append(math.log(p["strength"])); sp.append(COEF@f)
+                if p["y1"]!=p["y2"]:
+                    i=int(np.flatnonzero(np.floor(X)==p["x1"])[0]); add("sloped anchor y1 = floor(open|close px)", np.floor(px(w["open"],w)[i])==p["y1"] or np.floor(c[i])==p["y1"])
+            elif k==1:
+                add("status kind 1", st(abs(c[-1]-p["y1"]))==p["status"])
+            elif 4<=k<=11:
+                a=L.get((p["x1"],p["y1"],p["x2"],p["y2"])); b=L.get((p["x3"],p["y3"],p["x4"],p["y4"]))
+                add("kinds 4-11: components are shown lines", a and b)
+                if a and b:
+                    add("kinds 4-11: strength = sqrt(Sa*Sb)", abs(math.sqrt(a["strength"]*b["strength"])-p["strength"])<=1e-3*p["strength"])
+                    add("kinds 4-11: status = min", p["status"]==min(a["status"],b["status"]))
+                    add("kinds 4-11: kind from slopes", classify((p["x1"],p["y1"],p["x2"],p["y2"]),(p["x3"],p["y3"],p["x4"],p["y4"]),0.04)[0]==k)
+        for kind in (2,3):
+            Lk=[p for p in w["patterns"] if p["kind"]==kind]
+            if not Lk: continue
+            best=max(Lk,key=lambda p:p["strength"]); s=select_line(w,kind)
+            add("selection: top-1 = Finviz strongest line", s is not None and same(s[2],s[3],best))
+    print(f"windows: {len(W)} from {d}")
+    for k,(a,n) in M.items(): print(f"  {k:42s} {a:4d}/{n:<4d} = {a/n:.3f}")
+    sy,sp=np.array(sy),np.array(sp); print(f"  strength formula (fixed coefficients) R^2 on log strength: {1-((sy-sp)**2).sum()/((sy-sy.mean())**2).sum():.3f}  (n={len(sy)}, corr {np.corrcoef(sy,sp)[0,1]:.3f})")
+if __name__=="__main__": main(sys.argv[1])
