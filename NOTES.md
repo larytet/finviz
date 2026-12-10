@@ -643,3 +643,7 @@ Excursions are scored relative to the stock's typical daily move on the chart: a
 ### Exp 196 - choice of the volatility unit and touch band (explore_volnorm3.py, explore_voltol.py; fit sets 1-3, R^2 fresh / set 4)
 Unit v for excursions: mean |close move| 0.532 / 0.520 (kept); std of close moves 0.534 / 0.523; open-and-close moves 0.537 / 0.522; median move 0.522; mean range 0.510; mean body 0.516. Dividing by v * sqrt(bars) instead: same within 0.003. The unit is "typical move" in some form; differences are within noise.
 Touch band: fixed 10 px 0.532 (8 px 0.529, 12 px 0.531); scaled by v (1-4 v) 0.512 down to 0.297. Touches are found in fixed pixels, but excursions are scored in volatility units.
+
+### Exp 197 - within-family residuals (explore_family.py, explore_pre2.py)
+19 families (>= 4 lines with the same i, j, side and touch count across windows, 148 lines); mean within-family Spearman of the exp 195 residual: mean clipped gap before the anchor (backward extension, in v) +0.42, candle range / v -0.30, mean gap after the anchor +0.25, touch volume +0.18, bars within 10 px -0.19, status/close/wicks about 0.
+As global terms (fit sets 1-3; R^2 fresh / set 4; exp 195 0.532 / 0.520): pre-anchor mean 0.533 / 0.524; pre-anchor max 0.535 / 0.527; last 20 pre-anchor bars + their crossings 0.537 / 0.530; mean gap 0.538 / 0.523; four together 0.543 / 0.530. Gains of about 0.01, not adopted.
