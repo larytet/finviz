@@ -778,3 +778,8 @@ Crossing = body more than T px beyond the line, top-1 among candidates (weights 
 PAIR_WEIGHTS = (-2.224, -0.581, 0.395, 1.062, 0.445, 0.741, 1.563, -4.104, 3.166, 0.759).
 End to end, sets 1/2/3/4: strongest line 0.545/0.548/0.545/0.564 (pooled 1278 -> 1390 of 2511, 0.554); one of Finviz's lines 0.574/0.593/0.581/0.590; status 0.943/0.949/0.948/0.935; bounces 0.855/0.836/0.837/0.796 and strength within x2 0.615/0.645/0.560/0.591 (both lower because harder lines are now matched); kinds 4-11 presence 0.704/0.677/0.706/0.711; kinds 12-15 0.951/0.932/0.933/0.939.
 Strength refit on the new matched population (explore_svar4.py): exp-218 form free R^2 0.650; + log1p(beyond / v) 0.656; all three extra terms 0.657. Gains too small to adopt.
+
+### Exp 221 - selection: measuring stick and 16 extra features at 10 px crossings (explore_selgbm3.py, explore_selx.py)
+GBM measuring stick on the 10 pair features + linear score and rank (5-fold CV): 0.5591 vs linear 0.5560; coverage 0.8674.
+782 misses with Finviz's line among the candidates. Paired differences (true - ours): true lines have more pre-anchor touches (+0.79) and crossings before the anchor, more 3 px touches, a smaller largest excursion; none separates (true > ours in 20-59%).
+Each feature added to the linear score with a scanned weight: |slope|, last gap/v, pivot count, log largest excursion, depth beyond 10 px, 3 px touches, pre-anchor crossings / touches, y2 off canvas, flat, status, j left order, 4 px touches, crossing counts, fraction beyond: best 0.5560 (no gain). Selection is saturated on bar geometry.
