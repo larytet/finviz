@@ -828,3 +828,6 @@ End to end, sets 1/2/3/4: strongest line 0.554/0.554/0.555/0.579 (pooled 1388 ->
 ### Exp 228 - looser swing orders and volume in the pair score (explore_selwide.py, explore_selvol.py; j up to 80 bars back)
 Anchor / second point min order (weights searched each time): 7/3 coverage 0.896 top-1 0.5743; 6/3 0.913 / 0.5759; 5/3 0.928 / 0.5743; 7/2 0.900 / 0.5719; 7/1 0.904 / 0.5695; 6/2 0.917 / 0.5719. Coverage rises but the score does not use it; kept 7/3.
 Volume (log volume minus the window mean) at the anchor, at j, mean over the bounce pivots, 7-bar means around i and j, each added with a scanned weight: 0.5723-0.5743 vs 0.5743. Volume plays no visible role in which line is shown.
+
+### Exp 229 - the live-price factor as a distance term (explore_svar6.py; detect-matched lines)
+Added to the free exp-218 regression (R^2 0.6430): log max(close distance from the line end, 1) 0.6471 (coef +0.13); with floor 0.5 0.6475; log(1+|d|) 0.6434; d/v 0.6430; log max(last body gap, 1) 0.6453; a broken-line flag (close beyond the line) 0.6480 (coef -0.46). None is the missing factor; the intraday tick-distance factor of exp 206 is not visible in the served bars.
