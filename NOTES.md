@@ -737,3 +737,8 @@ Fitting the strength parameters to maximise that top-1 instead: 0.456, with para
 Joint search (top-1 + R^2) from both starts converges to about the same parameters (normalised to sum log(e/v) = 1): n -2.0, sum log d 0.41, log L -0.29, slope -0.63, log t 0.28, log v 0.10. Top-1 0.438 and R^2 0.567 at the same time. So "Finviz shows its strongest valid candidate" fits both quantities with one function. Length is where they disagree: regression -1.3, selection -0.3.
 Length variants in the regression (1280 detect-matched lines, free coefficients, base 0.593): + log pivot span 0.599; + bars after the last pivot 0.604 (-1.08 per 60 bars); + log distance from the last pivot to x=600 0.594; + log of the first pivot's offset 0.593; L replaced by span + after-last 0.587.
 As the pair-score feature, the joint strength gives 0.4974 vs the regression strength's 0.4962: kept as is.
+
+### Exp 214 - second line and kind 1 with the pivot strength (explore_second6*.py, explore_k1piv*.py, sets 1-4)
+Second line of a kind (2511 window-kinds, P(two) 0.277): threshold on the second-best candidate's log strength 0.712, on the score gap 0.715, on the first line's strength 0.713, vs "never" 0.723. When Finviz shows two lines, our second-best distinct candidate is its second line in 0.147. Still unpredictable.
+Kind 1 strength vs two-sided pivot strength at the true level (939): Spearman resistance-from-below 0.18, support-from-above 0.17, max 0.23, sum of both 0.29, product 0.13; one combined two-sided touch sequence 0.21-0.23. Better than earlier features (0.1-0.2) but still weak.
+Kind 1 choice among half-gridlines (867 on-grid windows): two-sided pivot strength alone 0.310; swing votes 0.413; votes + 0.7 x log strength 0.423 (+9 windows). Not adopted.
