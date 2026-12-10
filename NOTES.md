@@ -55,3 +55,30 @@ Scripts live in research/ and run on the ML node venv (numpy 2.0.2, scipy 1.13.1
 - Strength (kinds 2, 3), approximate: log S = 11.817 - 3.072 n + 0.741 sum_k log(d_k) + 0.347 sum_k log(1 + e_k) - 0.757 log L - 1.619 abs(slope)
   n = touches, d_k = px between consecutive touches, e_k = max px distance of the body from the line between touches k and k+1, L = 600 - x1, slope = dy/dx px.
   In-sample R^2 0.59 on 518 lines (log strength std 1.57). Multiplicative per touch, about x3 per extra touch. Volume plays no role.
+
+## Session 2 (continued, 2026-12-10)
+
+| # | Experiment | Result |
+|---|---|---|
+| 30 | Exact 2-point geometry via floor intervals: open/close bars consistent with the true float line after the start | >=1 consistent bar in 444/650 sloped lines vs ~240/650 with y2 shifted +-3 px (chance). Real signal, not universal |
+| 31 | Do anchor failures cluster by window / universe / last-bar date? | no: 187 windows all anchors right, the rest fail line by line |
+| 32 | Unanchored sloped lines (153): neighbours, high/low, LS refits | at chance level; body offset symmetric (-8..+9 px). Origin unknown |
+| 33 | Anchor rate vs bounces (2: 81%, 3: 74%, 4: 67%) | weak; LS refit after collecting touches is not the explanation |
+| 34 | Strength: pivot prominence (bars of extremity, reversal amplitude) | no gain (R^2 0.60, GBM 0.58) |
+| 35 | Strength: kernel votes along the extended line, crossings before x1 | no gain (GBM 0.60) |
+| 36 | Strength: percent-of-price touch bands, relative range, volatility | no gain (partials <= 0.12) |
+| 37 | Horizontal kind 2/3 lines with near-identical pixel geometry (TQQQ, F, BAC, FDX, x1=66, touches ~bar 22 and ~186) | strengths 348, 1287, 924, 568: strength is NOT a function of pixel geometry, prices, volume or percent bands as measured. Missing input unknown |
+| 38 | Kind 1 strength vs coinciding horizontal kind 2/3 line | 8 of 34 within 10% (AGG 0.99, RSP 1.00, EEM 1.02, GDX 1.04): same scoring, different touch sets |
+| 39 | Anchor significance: bars of extremity left/right of the anchor | median left 43, right 66; 56% are the extreme of everything after |
+| 40 | Hull tangent from the anchor over later bodies (min gap 5, last 3 bars excluded) | y2 within 1 px for 42% of anchored lines (close only 34%, open 29%) |
+| 41 | Bodies crossing the Finviz line after the anchor | 0: 120, 1: 136, 2: 68, 3+: 173; crossings sit mid-line or at the end, not next to the anchor |
+| 42 | Second defining point (anchored lines with exactly one consistent body bar, 234) | recent: median 15.5 bars before the end, 90% within 48; left extremity median 66 bars; hull tangent point only 35% |
+| 43 | Selection v2: candidates = major anchor x recent pivot | top-1 by second point's left extremity 38.4% (was 18.8%) |
+| 44 | Selection v3 (sequential): j = recent pivot (last 60 bars) with the largest left extremity; anchors with extremity >= 10 bars on both sides; <= 6 bodies crossing by > 3 px; choose the anchor with most touches (then longest) | top-1 = Finviz strongest line 241/552 = 43.7% (logistic regression on old candidates 13%, GBM ceiling 20%) |
+| 45 | Strength vs anchor and second-point extremity (234 lines) | R^2 0.51 (vs 0.50 without): no gain |
+| 46 | Kind 1 level on a major pivot (extremity >= 10, within 1 px) | about 45% for both quantised and non-quantised levels: no link |
+
+### Updated best rules
+- Line construction (partial): anchor = major body pivot (extreme for >= 10 bars both sides), second point = the most significant recent body pivot (last ~60 bars), line from anchor through it; a few later bodies may cross.
+- Selection: experiment 44 reproduces Finviz's strongest resistance / support line in 43.7% of window-kinds.
+- Strength (kinds 2, 3): still best = session 1 formula, R^2 ~0.59; pixel geometry provably does not determine it (exp. 37).
