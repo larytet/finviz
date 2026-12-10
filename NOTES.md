@@ -754,3 +754,8 @@ On 1341 detect-matched lines (exp-211 form, base R^2 0.585): excursions from the
 Adopted: STRENGTH_COEF = (12.267, -2.48, -1.211, -1.429, 0.425, -0.184, -0.129, 0.086, -0.82). The selection feature and the shown line's strength now share one function (_log_strength_of).
 Pair weights re-searched on a new candidate cache (anchor order 7, new strength): 0.4962 -> 0.5010; PAIR_WEIGHTS = (-1.883, -0.593, 0.806, 1.118, 0.424, 0.706, 1.489, -4.32, 3.166, 0.405).
 End to end, sets 1/2/3/4: strongest line 0.504/0.474/0.481/0.514 (pooled 1253 of 2511); one of Finviz's lines 0.540/0.518/0.527/0.544; strength within x2 0.604/0.615/0.558/0.560 (pooled 0.556 -> 0.577); bounces 0.886/0.877/0.853/0.818; kinds 4-11 presence 0.700/0.698/0.699/0.677; kinds 12-15 0.941/0.927/0.911/0.929.
+
+### Exp 217 - bounce tolerance on steep lines; kind 2/3 presence errors (explore_bperp.py, explore_pres*.py)
+Bounce pivots with perpendicular instead of vertical distance (g / sqrt(1 + slope^2)^p): p 0.5 0.823, 1 0.821, 2 0.808 vs vertical 0.827. By |slope| bin, accuracy is 0.85 (flat), 0.82, 0.78, 0.86, 0.85: no trend.
+Kind 2/3 presence (2644 window-kinds): both 2503, neither 3, Finviz only 8 (our strength 42-83, below 100), ours only 130. Our extra lines vs our lines where Finviz also has one: median strength 611 vs 1347, crossings before j 1.26 vs 0.62 (mean), j older (171 vs 176), anchor later (84 vs 68); status mix the same (no rule on broken lines).
+Display threshold (detect, all sets): 100 presence 0.962/0.938/0.934/0.951, strongest line pooled 1253; 200 0.956/0.924/0.931/0.945; 300 and 400 worse everywhere. Kept at 100.
