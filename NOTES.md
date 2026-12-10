@@ -318,3 +318,21 @@ Per set (validate.py, original lines, tol 9, last 3 bars ignored): 0.752 / 0.687
 190 flat kind 2/3 lines with >= 2 bounces, 55 labelled. Labelled levels sit at the window extreme: level minus most extreme body (highest body top for resistance, lowest body bottom for support) in px, labelled -8.3..15.2 vs others median 51.
 Rule: labelled iff that distance <= 16 px and drawn length <= 400 px; kind 12/13 for 2 bounces, 14/15 for 3+. Pooled tp 54, fp 4, fn 1 (0.974); status not needed. Grid-based thresholds (same U/2 level, within U/2, U/4) are worse (0.937-0.968); extreme after x1, or without bar 199, worse.
 Per set (presence and kind): 66/67 = 0.985, 43/46 = 0.935, 74/77 = 0.961. Errors: WFC labelled though 70 px from the window extreme (but extreme after its start), FBNC at 15.8 px not labelled, LFST/DXYZ start at the extreme bar and are not labelled, GOOS extreme is today's bar.
+
+### Exp 130 - kind 1 "nearest qualifying level" variants (explore_k1near.py)
+Nearest U/2 level to the close with >= N major swings (any side / above / below): best 0.325 (K 10, N >= 2), below the most-swings rule 0.378 (K 15). Swing series for kind 1: bodies 0.378, closes 0.356, high/low or mixed <= 0.32.
+
+### Exp 131 - display thresholds (explore_thresh.py)
+Minimum shown strength per kind: kind 1 1010.3, kind 2 101.4, kind 3 97.0 (two sloped supports at 97.0 and 98.4), kinds 4-11 >= 144. Kind 1 histogram is cut hard at 1000 with the highest density right above it; kind 2/3 taper toward 100. So Finviz hides kind 1 levels below 1000 and lines below about 100. The 219 windows without kind 1 presumably have no candidate reaching 1000; presence is only weakly predicted by swing counts (AUC 0.63).
+
+### Exp 132 - second line slots vs anchor extremeness
+Anchor is the extreme of [i, end]: single 0.57, earlier 0.53, later 0.43; window extreme 0.43 / 0.40 / 0.22. Not a slot separator.
+
+### Exp 133 - kind 1 strength
+Level features (swing counts at orders 3-40 and tolerances 4-15 px, crossings, closes in band, distance to close): linear CV R^2 0.20, GBM 0.06. Line-style touch clusters on either side: 0.15. 111 touch features (body/wick/close, tol 2-15, merge 0-8): GBM -0.01, forward linear 0.16. Window level: corr with log range% -0.27, log ATR% -0.26, mean line strength +0.40. Largest values are T-bill and bond ETFs (BIL 3.8e8, TBLL 2.0e7, SGOV 5.4e6). Kind 1 strength is not a function of the level's geometry in the window: unsolved.
+
+### Exp 134 - line strength vs volatility and touch residuals
+Low-volatility tickers also have huge line strengths, but the pixel formula already accounts for them (residual vs log range% corr -0.02). Adding touch residuals (sum/mean log |g|) or candle size in px: CV R^2 0.572 -> 0.581 at best.
+
+### Exp 135 - kind 1 over longer history (18 tickers with 1000 bars)
+Most-swings rule over the last 200/300/400/600 bars: 7/7/7/3 of 18 at K 15. Inconclusive (sample too small).
