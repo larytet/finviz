@@ -33,7 +33,7 @@ PAIR_WEIGHTS = (-1.8, -0.6, 0.7, 1.6, 0.5, 0.8, 1.7, -5.2, 3.1)
 CHANNEL_SLOPE_DIFF = 0.1   # px/px: below this the resistance/support pair is a channel and both get the average slope
 BOUNCE_TOL_PX = 7.0        # exp. 185: bounces counted with 7 px tolerance (was 9, exp. 128), ignoring the last 3 bars
 BOUNCE_SKIP_LAST = 3
-STRENGTH_COEF = (10.401, -2.466, 0.578, 0.273, -0.528, -1.440)  # exp. 183 (exp. 69 form, refit on sets 1-3)
+STRENGTH_COEF = (10.185, -2.087, 0.432, 0.723, -0.674, -1.385, 0.255)  # exp. 195 (fit on sets 1-3)
 STRENGTH_TOUCH_TOL_PX = 10.0  # exp. 183: strength touches use a 10 px band and a 3-bar merge gap
 STRENGTH_TOUCH_GAP_BARS = 3
 MIN_LINE_STRENGTH = 100.0  # exp. 131: weaker lines are not shown
@@ -165,18 +165,20 @@ def _select_line(body, top, price, unit, high_range, px_per_price):
     return line
 
 
-def _line_strength(gap, line, anchor):
-    """exp. 69 formula on the original line: touches, their spacing, the excursions between them, length and slope."""
+def _line_strength(gap, line, anchor, typical_move):
+    """exp. 195 formula on the original line: touches, their spacing, the excursions between them and after the last touch
+    (in units of the window's mean absolute close-to-close move in px), length and slope."""
     reps = touch_clusters(gap, anchor, tol=STRENGTH_TOUCH_TOL_PX, merge_bars=STRENGTH_TOUCH_GAP_BARS)
     length = CANVAS_WIDTH - X[anchor]
     if len(reps) < 2:
         return None
     spacing = np.diff(X[np.array(reps)])
-    excursions = [max(gap[a:b + 1].max(), 0.0) for a, b in zip(reps[:-1], reps[1:])]
+    excursions = np.array([max(gap[a:b + 1].max(), 0.0) for a, b in zip(reps[:-1], reps[1:])]) / typical_move
+    tail = max(gap[reps[-1]:].max(), 0.0) / typical_move
     slope = abs(line.original(CANVAS_WIDTH) - line.original(X[anchor])) / length
     c = STRENGTH_COEF
     return math.exp(c[0] + c[1] * len(reps) + c[2] * np.log(spacing).sum() + c[3] * np.log1p(excursions).sum()
-                    + c[4] * math.log(length) + c[5] * slope)
+                    + c[4] * math.log(length) + c[5] * slope + c[6] * math.log1p(tail))
 
 
 def _classify(res, sup):
@@ -284,10 +286,11 @@ def detect(open_, high, low, close) -> list[dict]:
                 line.drawn_slope = average
 
     shown, touches = {}, {}
+    typical_move = max(float(np.abs(np.diff(c)).mean()), 1e-6)  # exp. 195: mean |close-to-close| move in px
     for kind, (line, body) in lines.items():
         sign = 1 if kind == KIND_RESISTANCE else -1
         gap = sign * (body - line.original(X))
-        strength = _line_strength(gap, line, line.anchor)
+        strength = _line_strength(gap, line, line.anchor, typical_move)
         if strength is None or strength < MIN_LINE_STRENGTH:
             continue
         bounces = len(touch_clusters(gap[:WINDOW_BARS - BOUNCE_SKIP_LAST], line.anchor, tol=BOUNCE_TOL_PX))

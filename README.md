@@ -21,9 +21,12 @@ and `evaluate.py` runs on responses you collect yourself (check Finviz's terms b
 5. **Status** (-2..+2) is the distance of the last close from the line end at x = 600 on the intact side: > 50 px: +2, > 10: +1, >= -12: 0,
    >= -50: -1, else -2. Kind 1 uses the absolute distance.
 6. **Bounces** are clusters of bodies within about 7 px of the (original) line, merged when <= 8 bars apart, ignoring the last 3 bars.
-7. **Strength** of a line (approximate): log S = 10.401 - 2.466 n + 0.578 sum log(d_k) + 0.273 sum log(1 + e_k) - 0.528 log L - 1.440 |slope|
-   (n touch clusters: bodies within 10 px of the line, merged when <= 3 bars apart; d_k their spacing in px, e_k the excursion between them,
-   L the length in px). R^2 about 0.46 on held-out windows; a gradient-boosting measuring stick reaches 0.53.
+7. **Strength** of a line (approximate): log S = 10.185 - 2.087 n + 0.432 sum log(d_k) + 0.723 sum log(1 + e_k / v) - 0.674 log L
+   - 1.385 |slope| + 0.255 log(1 + t / v)  (n touch clusters: bodies within 10 px of the line, merged when <= 3 bars apart; d_k their
+   spacing in px; e_k the excursion between them and t the excursion after the last touch, both in units of v = the window's mean
+   absolute close-to-close move in px; L the length in px). R^2 about 0.53 on held-out windows; a gradient-boosting measuring stick
+   with many more features reaches about the same. Twin ETFs (SPY / IVV, GLD / BAR) get near-identical strengths, so the remaining
+   error is a missing input, not noise.
 8. **Kinds 4-11** always combine one shown resistance and one shown support line: strength = sqrt(Sa * Sb), status = min. Kind from the pixel slopes:
    both flat 11; parallel within 0.04: 9 up / 10 down; flat resistance 6; flat support 7; both up 4; both down 5; resistance down and support up 8.
    Not a pattern if the lines cross at the later start or diverge. Bounces of the pattern: take the touches of both lines in time order from the
@@ -45,7 +48,7 @@ and `evaluate.py` runs on responses you collect yourself (check Finviz's terms b
 | Line shown = one of Finviz's lines | 50.2% | 50.4% | 48.9% | 49.3% |
 | Given a matching line: status | 96.4% | 96.2% | 95.3% | 95.1% |
 | Given a matching line: bounces exact | 81.2% | 78.6% | 79.9% | 78.4% |
-| Given a matching line: strength within x2 | 52.3% | 56.0% | 55.2% | 52.6% |
+| Given a matching line: strength within x2 | 54.9% | 59.3% | 56.8% | 55.8% |
 | Kind 1 level exact | 40.7% | 35.2% | 36.2% | 38.5% |
 | Kinds 12-15 identical | 93.4% | 92.7% | 90.4% | 91.8% |
 | Kinds 4-11 kind from Finviz's own lines (validate.py) | 100% | 100% | 100% | 99.5% |
