@@ -29,11 +29,11 @@ SECOND_MIN_ORDER = 3       # ... and a body extreme for >= 3 bars on both sides 
 CROSS_TOL_PX = 3.0
 TOUCH_TOL_PX = 8.0
 TOUCH_GAP_BARS = 8
-PAIR_WEIGHTS = (-2.074, -0.535, 0.888, 1.694, 0.561, 0.581, 1.773, -6.126, 3.524)
+PAIR_WEIGHTS = (-1.573, -0.664, 0.768, 1.775, 0.437, 0.672, 1.861, -5.4, 3.333)  # exp 207: top-1 search on sets 1-4
 CHANNEL_SLOPE_DIFF = 0.1   # px/px: below this the resistance/support pair is a channel and both get the average slope
 BOUNCE_TOL_PX = 7.0        # exp. 185: bounces counted with 7 px tolerance (was 9, exp. 128), ignoring the last 3 bars
 BOUNCE_SKIP_LAST = 3
-STRENGTH_COEF = (10.185, -2.087, 0.432, 0.723, -0.674, -1.385, 0.255)  # exp. 195 (fit on sets 1-3)
+STRENGTH_COEF = (13.376, -2.695, 0.46, 1.068, -1.201, -1.575, 0.342)  # exp 207: fit on detect's matched lines, sets 1-4
 STRENGTH_TOUCH_TOL_PX = 10.0  # exp. 183: strength touches use a 10 px band and a 3-bar merge gap
 STRENGTH_TOUCH_GAP_BARS = 3
 MIN_LINE_STRENGTH = 100.0  # exp. 131: weaker lines are not shown

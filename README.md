@@ -21,36 +21,38 @@ and `evaluate.py` runs on responses you collect yourself (check Finviz's terms b
 5. **Status** (-2..+2) is the distance of the last close from the line end at x = 600 on the intact side: > 50 px: +2, > 10: +1, >= -12: 0,
    >= -50: -1, else -2. Kind 1 uses the absolute distance.
 6. **Bounces** are clusters of bodies within about 7 px of the (original) line, merged when <= 8 bars apart, ignoring the last 3 bars.
-7. **Strength** of a line (approximate): log S = 10.185 - 2.087 n + 0.432 sum log(d_k) + 0.723 sum log(1 + e_k / v) - 0.674 log L
-   - 1.385 |slope| + 0.255 log(1 + t / v)  (n touch clusters: bodies within 10 px of the line, merged when <= 3 bars apart; d_k their
+7. **Strength** of a line (approximate): log S = 13.376 - 2.695 n + 0.460 sum log(d_k) + 1.068 sum log(1 + e_k / v) - 1.201 log L
+   - 1.575 |slope| + 0.342 log(1 + t / v)  (n touch clusters: bodies within 10 px of the line, merged when <= 3 bars apart; d_k their
    spacing in px; e_k the excursion between them and t the excursion after the last touch, both in units of v = the window's mean
-   absolute close-to-close move in px; L the length in px). R^2 about 0.53 on held-out windows; a gradient-boosting measuring stick
-   with many more features reaches about the same. Twin ETFs (SPY / IVV, GLD / BAR) get near-identical strengths, so the remaining
-   error is a missing input, not noise.
+   absolute close-to-close move in px; L the length in px). Fit on all collected windows: R^2 about 0.54. A gradient-boosting
+   measuring stick with many more features reaches about the same. Twin ETFs (SPY / IVV, GLD / BAR) get near-identical strengths,
+   so the remaining error is a missing input, not noise. Same-day refetches change strengths by exact small fractions
+   (48/49, 9/10, 16/15, ...), so part of the score is a price distance counted in ticks from a live price that the response
+   does not carry (patterns are cached; NOTES.md exp 206).
 8. **Kinds 4-11** always combine one shown resistance and one shown support line: strength = sqrt(Sa * Sb), status = min. Kind from the pixel slopes:
    both flat 11; parallel within 0.04: 9 up / 10 down; flat resistance 6; flat support 7; both up 4; both down 5; resistance down and support up 8.
    Not a pattern if the lines cross at the later start or diverge. Bounces of the pattern: take the touches of both lines in time order from the
    later line's start (last 2 bars ignored), merge consecutive touches on the same line, and count the runs (at least 3).
    A valid pair is reported only with >= 3 such runs and if the lines start within 80 bars of each other or the earlier line already had
    >= 2 touches before the later one started (88-90% of valid pairs classified correctly).
-9. **Kind 1** (horizontal level) sits on a half-gridline (multiple of half the gridline unit) in about 91% of cases and needs strength >= 1000;
+9. **Kind 1** (horizontal level) sits on a half-gridline (multiple of half the gridline unit) in 92% of cases (100% when the range spans 8+ units; the rest are raw pixel rows near the midpoint between gridlines) and needs strength >= 1000;
    best rule: the half-gridline with the most major body swings (extreme for >= 15 bars on both sides).
 10. **Kinds 12-15** (double / multiple top / bottom) copy a flat resistance or support line with >= 2 bounces whose level is within 16 px of the
     window's most extreme body and whose drawn length is <= 400 px; 2 bounces: double, 3+: multiple. Strength is a grade 1-3.
 11. **Kinds 16-17** (head and shoulders / inverse): three body pivots, the middle one the window extreme. Reporting rule not found.
 
-## Agreement of `finviz_patterns.detect` (evaluate.py; sets 1-3: 287 / 192 / 282 windows used for fitting, set 4: 561 held-out windows, 352 of them untouched by any fit)
+## Agreement of `finviz_patterns.detect` (evaluate.py, in-sample: all four collections are used for fitting; 287 / 192 / 282 / 561 windows)
 
-| Piece | Set 1 | Set 2 | Set 3 | Set 4 (held out) |
+| Piece | Set 1 | Set 2 | Set 3 | Set 4 |
 |---|---|---|---|---|
 | Price range exact | 99.0% | 99.5% | 99.6% | 99.6% |
-| Line shown = Finviz's strongest line of that kind | 48.9% | 46.3% | 43.0% | 47.9% |
-| Line shown = one of Finviz's lines | 52.7% | 52.4% | 49.1% | 50.7% |
-| Given a matching line: status | 96.4% | 96.2% | 95.3% | 95.1% |
-| Given a matching line: bounces exact | 81.2% | 78.6% | 79.9% | 78.4% |
-| Given a matching line: strength within x2 | 54.6% | 59.3% | 56.0% | 55.7% |
+| Line shown = Finviz's strongest line of that kind | 49.1% | 46.5% | 44.1% | 48.2% |
+| Line shown = one of Finviz's lines | 52.7% | 52.6% | 48.9% | 50.7% |
+| Given a matching line: status | 96.2% | 95.8% | 95.3% | 94.8% |
+| Given a matching line: bounces exact | 82.1% | 78.9% | 78.7% | 76.2% |
+| Given a matching line: strength within x2 | 57.4% | 59.5% | 52.7% | 54.7% |
 | Kind 1 level exact | 40.7% | 35.2% | 36.2% | 38.5% |
-| Kinds 12-15 identical | 93.7% | 93.2% | 90.4% | 92.7% |
+| Kinds 12-15 identical | 93.7% | 93.8% | 90.8% | 92.9% |
 | Kinds 4-11 kind from Finviz's own lines (validate.py) | 100% | 100% | 100% | 99.5% |
 | Kinds 4-11 bounces from Finviz's own lines (alternation runs) | 81.1% | 82.1% | 78.0% | 79.9% |
 | Kinds 4-11: valid pair of Finviz's lines reported or not | 87.9% | 90.4% | 87.8% | 86.1% |
@@ -72,12 +74,13 @@ import finviz_patterns as fp
 records = fp.detect(open_, high, low, close)   # last 200 daily bars -> list of Finviz-style pattern dicts
 ```
 
-## Why line choice tops out near 50%
+## How stable is Finviz itself?
 
-On near-identical charts (twin ETFs such as SPY / IVV, whose bodies differ by a nearly constant shift of a few pixels) Finviz picks the
-same strongest line only 41-47% of the time and never the same kind 1 level; `detect` agrees with itself 59-76%. Finviz's choice is an
-argmax over near-tied candidates that flips with pixel rounding, so a reimplementation that is not bit-exact plateaus at about the same
-level as Finviz's own self-agreement (see NOTES.md exp 198).
+Refetching the same ticker later the same day (only the last bar changes) keeps Finviz's strongest line within 4 px in 35 of 38
+cases, and in 39 of 39 between two afternoon fetches. On twin ETFs (SPY / IVV and similar), whose charts differ by a nearly constant
+vertical shift of 5-10 px, the strongest line agrees only 41-47% of the time (6 / 8 px tolerance after removing the shift) and the
+kind 1 level never does. So Finviz is stable under last-bar noise but flips between near-tied candidates when the whole chart moves
+a few pixels against the grid (the twins also differ in volume). See NOTES.md exps 198 and 204.
 
 ## Not reproduced
 
