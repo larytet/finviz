@@ -156,3 +156,24 @@ Both lines are built as normal anchored lines. If their slopes differ by less th
 | bounces exact (original lines) | 74.1% | 66.7% | 65.8% |
 | selection top-1 | 43.7% | 34.1% | 36.6% |
 | strength, pooled formula (original lines) R^2 | 0.607 | 0.570 | 0.551 |
+
+## Session 5: horizontal levels (kind 1, flat kind 2/3 lines, kinds 12-15), all three sets (761 windows; 542 kind 1 levels, 190 flat kind 2/3 lines)
+
+| # | Experiment | Result |
+|---|---|---|
+| 78 | Pixel periodicity of levels (research/explore_hz1.py) | kind 1: multiples of 30 px 17.2% (chance 3.3%), of 15 px 27.5% (6.7%), of 5 px 45.9% (20%); flat kind 2/3 lines the same. Gridlines (30 px = range/10) are over-represented |
+| 79 | Round prices (explore_hz2.py) | multiple of $5 45.5% (control 5.9%), $1 67.4% (19.6%), $0.5 89.6% (32.2%) |
+| 80 | Step scaling (explore_hz3.py) | step / (range/10) clusters at 5/k and 10/k (k = 7..12): the step is the nice_range unit (gridline spacing), not range/10 |
+| 81 | Levels vs multiples of the nice_range unit U (explore_hz4.py) | multiple of U/2: 90.8% (control 4.8%); of U: 45.4%; finer fractions add <= 2.5 pts. Rounding the level to the nearest U/2 reproduces y exactly in 90.8%. LEVELS ARE HALF-GRIDLINES |
+| 82 | Kind 1 choice among U/2 candidates by touch counts (explore_hz5.py) | best single count (body swings within 6 px) top-1 21.3%; chance ~5% |
+| 83 | Pairwise linear ranking on 10 features, grouped 5-fold (explore_hz6.py) | top-1 23.3% |
+| 84 | Kind 1 = candidate with best line-style score (touch clusters / pooled strength formula) (explore_hz7.py) | 24.3% at best |
+| 85 | Flat kind 2/3 lines: start = first touch? (explore_hz7.py) | no (x1 = first touch <= 22%); body gap at x1 spread -9..+10 px |
+| 86 | Flat kind 2/3 lines = lines snapped to the nearest U/2 level (explore_hz8.py) | the start bar's open or close rounds to the level in 84.2% (random bar 6.8%); within half a step 84.7% (6.8%) |
+| 87 | Snapping rule check on sloped lines with an identified 2nd point (611) (explore_hz9.py) | both points round to the same U/2 level in only 2.3%; price change < 1 half-step in 4.1%. Consistent with: a line whose two points round to the same half-gridline is drawn flat at that level |
+| 88 | Kind 1 = U/2 level whose band (+-U/4) collects the most major swings (explore_hz10/11.py) | body swings of order >= 15 bars, ties by nearest to last close: top-1 205/498 = 41.2% (in tied top 59.2%). K and tie-break chosen on all sets (not out-of-sample) |
+
+### Horizontal rules (new)
+- Candidate levels are multiples of half the nice_range unit (half-gridlines). 90.8% of kind 1 and flat kind 2/3 levels sit exactly there.
+- Flat support / resistance lines (and, through them, double / multiple tops and bottoms, kinds 12-15) are ordinary lines whose two defining points round to the same half-gridline; the line is drawn flat at that level from the anchor bar.
+- Kind 1: best approximation so far = the half-gridline with the most major body swings (extreme for >= 15 bars on both sides), ties to the level nearest the last close: 41.2%.
