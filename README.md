@@ -40,18 +40,18 @@ and `evaluate.py` runs on responses you collect yourself (check Finviz's terms b
 
 | Piece | Set 1 | Set 2 | Set 3 | Set 4 (held out) |
 |---|---|---|---|---|
-| Price range exact | 99.0% | 99.5% | 99.6% | 99.5% |
-| Line shown = Finviz's strongest line of that kind | 46.4% | 44.9% | 43.8% | 47.6% |
-| Line shown = one of Finviz's lines | 50.2% | 50.4% | 48.9% | 50.1% |
-| Given a matching line: status | 96.4% | 96.2% | 95.3% | 94.5% |
-| Given a matching line: bounces exact | 81.2% | 78.6% | 79.9% | 75.6% |
-| Given a matching line: strength within x2 | 52.3% | 56.0% | 55.2% | 48.3% |
-| Kind 1 level exact | 40.7% | 35.2% | 36.2% | 37.1% |
-| Kinds 12-15 identical | 93.4% | 92.7% | 90.4% | 91.9% |
-| Kinds 4-11 kind from Finviz's own lines (validate.py) | 100% | 100% | 100% | 99.4% |
-| Kinds 4-11 bounces from Finviz's own lines (alternation runs) | 81.1% | 82.1% | 78.0% | 82.7% |
-| Kinds 4-11: valid pair of Finviz's lines reported or not | 87.9% | 90.4% | 87.8% | 87.6% |
-| Sloped line y2 reproduced by pixel-point construction (some body j) | 91.3% (sets 1-3) | | | 89.9% |
+| Price range exact | 99.0% | 99.5% | 99.6% | 99.6% |
+| Line shown = Finviz's strongest line of that kind | 46.4% | 44.9% | 43.8% | 46.4% |
+| Line shown = one of Finviz's lines | 50.2% | 50.4% | 48.9% | 49.3% |
+| Given a matching line: status | 96.4% | 96.2% | 95.3% | 95.1% |
+| Given a matching line: bounces exact | 81.2% | 78.6% | 79.9% | 78.4% |
+| Given a matching line: strength within x2 | 52.3% | 56.0% | 55.2% | 52.6% |
+| Kind 1 level exact | 40.7% | 35.2% | 36.2% | 38.5% |
+| Kinds 12-15 identical | 93.4% | 92.7% | 90.4% | 91.8% |
+| Kinds 4-11 kind from Finviz's own lines (validate.py) | 100% | 100% | 100% | 99.5% |
+| Kinds 4-11 bounces from Finviz's own lines (alternation runs) | 81.1% | 82.1% | 78.0% | 79.9% |
+| Kinds 4-11: valid pair of Finviz's lines reported or not | 87.9% | 90.4% | 87.8% | 86.1% |
+| Sloped line y2 reproduced by pixel-point construction (some body j) | 91.3% (sets 1-3) | | | 92.7% |
 
 Measuring sticks (gradient boosting / conditional logit on the same features): line choice about 54% conditional on the true pair being a candidate,
 kind 1 choice about 44%. The remaining part of Finviz's choices and of its strength score is not explained by the window's bar geometry.
