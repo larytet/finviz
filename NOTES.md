@@ -824,3 +824,7 @@ Second point age on 1956 pixel-identified Finviz lines: median 21 bars, 9.1% >= 
 Candidates with j up to A bars back (weights searched each time): A 60 coverage 0.869 top-1 0.5599; 70 0.884 / 0.5651; 75 0.892 / 0.5675; 80 0.896 / 0.5743; 85 0.5747; 90 0.902 / 0.5751; 100 0.903 / 0.5747.
 Adopted: SECOND_RECENT_BARS = 80, PAIR_WEIGHTS = (-2.773, -0.763, 0.415, 1.168, 0.445, 0.741, 1.563, -3.899, 3.166, 0.949).
 End to end, sets 1/2/3/4: strongest line 0.554/0.554/0.555/0.579 (pooled 1388 -> 1418 of 2511, 0.565); one of Finviz's lines 0.582/0.607/0.591/0.603 (1469 -> 1497); status 0.969/0.959/0.949/0.943; bounces 0.835/0.795/0.853/0.817; strength within x2 0.601/0.621/0.571/0.600; kinds 4-11 presence 0.697/0.688/0.716/0.720; kinds 12-15 0.944/0.932/0.929/0.939; kind 1 unchanged.
+
+### Exp 228 - looser swing orders and volume in the pair score (explore_selwide.py, explore_selvol.py; j up to 80 bars back)
+Anchor / second point min order (weights searched each time): 7/3 coverage 0.896 top-1 0.5743; 6/3 0.913 / 0.5759; 5/3 0.928 / 0.5743; 7/2 0.900 / 0.5719; 7/1 0.904 / 0.5695; 6/2 0.917 / 0.5719. Coverage rises but the score does not use it; kept 7/3.
+Volume (log volume minus the window mean) at the anchor, at j, mean over the bounce pivots, 7-bar means around i and j, each added with a scanned weight: 0.5723-0.5743 vs 0.5743. Volume plays no visible role in which line is shown.
