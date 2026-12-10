@@ -404,3 +404,9 @@ Rule: reported iff runs >= 3 and (start gap <= 80 bars or the earlier line has >
 Per set (validate.py, Finviz's lines): 291/331 = 0.879, 198/219 = 0.904, 266/303 = 0.878.
 End to end (evaluate.py, my lines): kinds 4-11 presence agreement 0.571 -> 0.690, 0.625 -> 0.656, 0.638 -> 0.663; same kind when both present 0.725 / 0.873 / 0.663.
 Reading: a two-line pattern needs price to have travelled between the lines at least three times since both exist.
+
+### Exp 148 - single-line bounces separated by opposite-line touches
+Own touches counted as separate bounces only when a touch of the opposite shown line lies between: 0.460 vs baseline 0.689 (1758 lines). Single-line bounces do not use the other line.
+
+### Exp 149 - selection misses and chains
+Inspection of misses shows chain cases where Finviz takes the later segment (anchor = my second point). Moving forward along the chain when the next segment scores within delta of the best: delta 0 0.445 (no change), 0.5 0.437, 1 0.427, 2 0.396. The long segment is right as often as the later one: no rule.
