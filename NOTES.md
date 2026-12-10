@@ -504,3 +504,6 @@ Gradient boosting: 0.715 CV vs 0.703 always-yes. Presence (strength >= 1000) can
 
 ### Exp 171 - strength with calendar time and earnings events (explore_sdates.py, sets 1-4, 2305 lines)
 5-term strength fit CV R^2: touch spacing in px 0.453, in calendar days 0.451; with earnings events in the line span and touches within 3 days of earnings 0.456. Strength uses neither calendar time nor earnings dates.
+
+### Exp 172 - wick crossings in the pair score (explore_px3.py EXTRA=2)
+Wick (high for resistance, low for support) crossings between i and j (> 3 px, > 8 px) and after j, added to the 14 base features, fit on sets 1-3: set 4 conditional 0.569 vs base 0.577. Rejected: selection counts body crossings only.

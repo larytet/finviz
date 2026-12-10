@@ -1,11 +1,18 @@
 import numpy as np, collections, sys
 from scipy.optimize import minimize
 from hz_common import windows, X
-from rules import order
+from rules import order, pxw
 from pairs_common import identified_pairs, identified_pairs_px
 minA,minJ,recent,FLOOR=int(sys.argv[1]),int(sys.argv[2]),int(sys.argv[3]),int(sys.argv[4]); EXTRA=int(sys.argv[5]) if len(sys.argv)>5 else 0
+WK=[None]; TOP=[None,None]
+def wickf(i,j):
+    s=TOP[1]; top=TOP[0]; sg=1 if top else -1; a=(s[j]-s[i])/(X[j]-X[i]); ly=s[i]+a*(X-X[i]); gw=sg*(WK[0]-ly)
+    return [np.log1p(int((gw[i+1:j]<-3).sum())),np.log1p(int((gw[j+1:]<-3).sum())),np.log1p(int((gw[i+1:j]<-8).sum()))]
 def extra(g,i,j,o):
     if not EXTRA: return []
+    if EXTRA==2:
+        sg=1 if TOP[0] else -1; a=(g[i]); gw=sg*(WK[0]-(TOP[1]-sg*g*0))  # placeholder
+        return wickf(i,j)
     out=[]
     for K in (3,5,10):
         pv=np.array([k for k in range(i+1,200) if k!=j and min(o[k])>=K],int)
@@ -28,7 +35,7 @@ def build(sets):
         for top in (True,False):
             T=[(d["i"],d["j"]) for d in P if d["top"]==top]
             if not T: continue
-            tot+=1; s=[d for d in P if d["top"]==top][0]["body"]; o=[order(np.floor(s) if FLOOR else s,k,top) for k in range(200)]
+            tot+=1; s=[d for d in P if d["top"]==top][0]["body"]; WK[0]=pxw(w['high'] if top else w['low'],w); TOP[0]=top; TOP[1]=s; o=[order(np.floor(s) if FLOOR else s,k,top) for k in range(200)]
             I=[k for k in range(200) if min(o[k])>=minA]; J=[k for k in range(200-recent,200) if min(o[k])>=minJ or (k>=200-minJ and o[k][0]>=minJ)]
             K=[(i,j) for i in I for j in J if j-i>=5]
             y=np.array([k in T for k in K])
