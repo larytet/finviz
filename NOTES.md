@@ -566,3 +566,6 @@ Representative bar of a touch cluster: closest 0.460, first 0.461, last 0.444, m
 ### Exp 185 - bounce tolerance re-tuned on four sets (explore_bpx.py, 1442 pixel-identified lines)
 Grid tol 6-10 px, merge 2-12 bars, skip 2-3: best tol 7, merge 8, skip 3 0.746 (tol 9: 0.735; tol 8: 0.741).
 detect with tol 7: bounces given a match 0.809/0.775/0.771/0.735 -> 0.812/0.786/0.799/0.756 (sets 1/2/3/4); kinds 12-15 unchanged within one window per set.
+
+### Exp 186 - touch band for kinds 4-11 bounces and reporting (explore_k411tol.py, sets 1-4, 1078 valid pairs, 707 reported)
+Alternation-run bounces: tol 7 0.815, 8 (current) 0.808, 9 0.809 (merge 8). Reporting: tol 8 merge 5 0.888 vs current 0.883. Differences under 1 point; settings unchanged.
