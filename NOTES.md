@@ -551,3 +551,6 @@ One candidate per recent swing j (earliest anchor with <= c crossings between), 
 5-term linear (exp 69 form, refit) 0.422; linear on 36 features (5 terms, anchor orders, crossings, sum |touch gap|, close gap, flat, side, max/min spacing, max excursion, anchor bar, 20-segment minimum-gap profile) 0.475; gradient boosting on the same 0.534.
 Permutation importance (set 4): sum log(1+e) 0.30, slope 0.13, sum log d 0.12, anchor left order 0.04, min gap in bars 180-189 0.03, the rest <= 0.024 each. GBM on subsets: 5 terms 0.402, + spacing/excursion extremes 0.441, + crossings/close/anchor order 0.468.
 The extra explainable variance (about 0.06-0.11) is spread thinly over many features, with no compact term to add. The exp 69 formula stays as the deliverable.
+
+### Exp 182 - functional form of the excursion term (explore_sform.py, fit sets 1-3, set 4 R^2)
+sum log(1+e) 0.422; log(e+c) for c 0.3/3/10/30: 0.423/0.422/0.421/0.419; sum sqrt(e) 0.415; log(1+e*d) 0.422; area under the gap profile (+/- with log1p e) 0.408/0.420; per-gap area 0.425; extremes added 0.417. The form is flat around sum log(1+e); nothing better.
