@@ -269,3 +269,24 @@ True anchor coverage at order >= 10: raw bodies 0.852 (5.1 candidates per side),
 
 ### Exp 120 - pre-window history (20 tickers with 1000 bars)
 16/16 true anchors whose left order is capped by the window start are also extremes in the longer history, but so are 89/89 of all such candidates: uninformative.
+
+### Exp 121 - intraday line changes (same-day snapshot pairs, only bar 199 differs; explore_t2sel*.py)
+Shown sets identical in 44/54 pairs (kind 1 52/54, kind 2 46/54, kind 3 48/54). The changes are j switches caused by today's bar: MRK resistance keeps anchor bar 124 but j moves from bar 175 to bar 195 once today's close drops below bar 195 (bar 195 becomes a swing with right order 4), even though the new line cuts the older swing at 175 by 17 px. FDX keeps anchor bar 74 and moves j from 175 to 124. So j depends on the right-side confirmation of recent swings, and crossings between i and j are tolerated.
+
+### Exp 122 - j rule: latest confirmed swing (corrects the buggy filter of exp 104's "latest j" rows)
+j = latest body swing with left order >= L and right order >= K: best L 15, K 8: 0.560 of 778 window-sides (score pick: 0.568). Recency rank of the true j among swings (L >= 5, K >= 3): 0: 275, 1: 183, 2: 112, 3: 53, missing 157.
+
+### Exp 123 - anchor given the true j (753 pairs with order >= 10 anchors)
+earliest anchor (order >= 10) whose line to j has <= 2 bodies crossing by > 3 px between them: 0.645; cb <= 6 0.628; backward tangent 0.580; most extreme price 0.552; max order 0.494; max touches 0.27; logit ceiling 0.684. Over all 885 pairs best grid: tol 8 px max 1 crossing 0.575, tol 5 max 2 0.563.
+
+### Exp 124 - two-step rule (rules.select_line_rule, no fitted weights)
+j = latest body swing with >= 15 bars on the left and >= 8 bars on the right not exceeding it; i = earliest body swing with order >= 10 such that at most 2 bodies cross the line i -> j by more than 5 px between them; half-gridline snapping.
+| selector (matches Finviz strongest line) | set 1 | set 2 | set 3 |
+|---|---|---|---|
+| exp 44 rule | 0.437 | 0.341 | 0.366 |
+| two-step rule | 0.453 | 0.427 | 0.392 |
+| pair score (set 1 weights) | 0.491 | 0.446 | 0.420 |
+Parameters (L, K, minA, tol, max_cross) chosen on pooled identified pairs; small grid.
+
+### Exp 125 - the second shown line of a kind (107 two-line windows with both pairs identified)
+Same j (fan into one recent swing) 44; chained (later line's anchor = earlier line's j) 37; same i 0. Generators from the two-step line A: chain (first acceptable anchor to j' = A's anchor) matches the other shown line 45/412, fan (latest acceptable anchor to the same j) 33/412; next qualifying swing J[1] 17.7%. When two lines are shown, line A is one of them 64% (single-line windows 44%). Second-line mechanism unresolved.

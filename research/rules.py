@@ -137,3 +137,22 @@ def select_line_score(w, kind, recent=60, minA=10, minJ=3, snap=True, W=W101):
     T=pair_table(w,kind,recent,minA,minJ,snap,W)
     if not T: return None
     b=max(T,key=lambda d:d["score"]); return (b["score"],600-X[b["i"]],b["x1"],b["y2"])
+
+def select_line_rule(w, kind, L=15, K=8, minA=10, tol=5, max_cross=2, snap=True):
+    """Exp. 121 two-step rule (no fitted weights):
+    j = latest body swing with >= L bars on the left and >= K bars on the right not exceeding it;
+    i = earliest body swing (extreme for >= minA bars on both sides) such that the line i->j has at most max_cross bodies
+        crossing it by more than tol px between i and j. Half-gridline snapping as in select_line. Returns (0, length, x1, y2_px)."""
+    M,m=w["patternsMaxRange"],w["patternsMinRange"]; U=nice_unit(max(w["high"]),min(w["low"])); pp=(M-m)/300
+    o,c=pxw(w["open"],w),pxw(w["close"],w); top=kind==2; s=np.minimum(o,c) if top else np.maximum(o,c); sg=1 if top else -1
+    price=M-s*pp; ords=[order(s,k,top) for k in range(200)]
+    J=[k for k in range(199,-1,-1) if ords[k][0]>=L and ords[k][1]>=K]
+    if not J: return None
+    j=J[0]
+    for i in range(0,j-4):
+        if min(ords[i])<minA: continue
+        a=(s[j]-s[i])/(X[j]-X[i]); ly=s[i]+a*(X-X[i]); g=sg*(s-ly)
+        if int((g[i+1:j]<-tol).sum())<=max_cross:
+            if snap and half_grid_index(price[i],U)==half_grid_index(price[j],U): ly=np.full(200,(M-half_grid_index(price[i],U)*U/2)/pp)
+            return (0,600-X[i],int(np.floor(X[i])),ly[-1])
+    return None

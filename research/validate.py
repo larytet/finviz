@@ -2,7 +2,7 @@
 import glob, json, os, re, sys, math, numpy as np
 from feats import X, px, line_y
 from touches import touch_clusters
-from rules import classify, same, order, gaps_for, original_lines, line_from, pxw, nice_unit, half_grid_index, kind1_level, select_line as select_line_snap, select_line_score, W101_SET1
+from rules import classify, same, order, gaps_for, original_lines, line_from, pxw, nice_unit, half_grid_index, kind1_level, select_line as select_line_snap, select_line_score, W101_SET1, select_line_rule
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import finviz_patterns as fp
 def load(d):
@@ -85,6 +85,7 @@ def main(d):
             s2=select_line_snap(w,kind); add("selection with half-gridline snapping", s2 is not None and same(s2[2],s2[3],best))
             s3=select_line_score(w,kind); add("selection, linear pair score (exp 101)", s3 is not None and same(s3[2],s3[3],best))
             s4=select_line_score(w,kind,W=W101_SET1); add("selection, pair score fit on set 1 only", s4 is not None and same(s4[2],s4[3],best))
+            s5=select_line_rule(w,kind); add("selection, two-step rule (exp 121)", s5 is not None and same(s5[2],s5[3],best))
     print(f"windows: {len(W)} from {d}")
     for k,(a,n) in M.items(): print(f"  {k:42s} {a:4d}/{n:<4d} = {a/n:.3f}")
     sy,sp=np.array(sy),np.array(sp); print(f"  strength formula (fixed coefficients) R^2 on log strength: {1-((sy-sp)**2).sum()/((sy-sy.mean())**2).sum():.3f}  (n={len(sy)}, corr {np.corrcoef(sy,sp)[0,1]:.3f})")
