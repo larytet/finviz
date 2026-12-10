@@ -493,3 +493,7 @@ Pair score run on the window truncated by k bars (same frame), exact (i, j) matc
 ### Exp 168 - is the shown line the argmax of strength? (explore_argmaxS.py, 623 strongest lines)
 Among all exp-101 candidates, Finviz's strongest line has the highest predicted strength (exp 69 formula) in 3.2% of windows; 431/623 rank 10 or lower. Its strength residual barely depends on that rank (rank 0: -0.32, 1-2: -0.13, 3-9: -0.06, 10+: +0.03).
 So candidates are not ranked by the strength score. Selection comes first and strength is scored afterwards; the hidden part of strength is not what decides the selection.
+
+### Exp 169 - pivot votes in the pair score (explore_px2.py EXTRA=1, explore_px3.py)
+Extra features: later pivots (order >= 3/5/10) within 3/6 px of the line, later pivots crossing it, earlier pivots crossing the backward line. 5-fold CV on sets 1-3: conditional 0.523 -> 0.544, end to end 0.370 -> 0.386.
+Fit on sets 1-3 and tested on held-out set 4: base 14 features 0.577 conditional (0.391 end to end), with pivot votes 0.547 (0.371). The CV gain does not hold out of sample: rejected.
