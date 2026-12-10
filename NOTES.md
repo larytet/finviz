@@ -615,3 +615,7 @@ The first 209 windows of collection 4 (exp 165) were used to choose the strength
 | H&S triple rule (exp 187, R1 = L2 = 20, head at 100-150): tp / fp / fn | 7 / 103 / 2 | 5 / 71 / 1 |
 | H&S shown line at window extreme (exp 154): tp / fp / fn | 9 / 117 / 0 | 6 / 78 / 0 |
 Every structural rule holds out of sample. The exp 183 strength refit generalises (fresh R^2 0.428 -> 0.494). Selection (0.46) and kind 1 (0.39) stay at their earlier levels, and H&S reporting stays at about 7% precision.
+
+### Exp 192 - H&S status and a status filter (explore_hs15-16.py, sets 1-4 full, 27 H&S)
+H&S status = the usual px bands on the last close's distance from the right shoulder body (intact side below a top): 26/27 (y3 floor 25, head/LS 20, troughs/neckline 5-7). This field is solved.
+Rule search with the status filter added (head = window extreme at 90-100..150-160, LS prefix extreme with right order >= R1, RS suffix extreme with left order >= L2, status >= s): best Jaccard 0.111 (tp 12, fp 81, fn 15). Status does not separate the reported triples.
