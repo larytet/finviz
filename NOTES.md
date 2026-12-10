@@ -507,3 +507,7 @@ Gradient boosting: 0.715 CV vs 0.703 always-yes. Presence (strength >= 1000) can
 
 ### Exp 172 - wick crossings in the pair score (explore_px3.py EXTRA=2)
 Wick (high for resistance, low for support) crossings between i and j (> 3 px, > 8 px) and after j, added to the 14 base features, fit on sets 1-3: set 4 conditional 0.569 vs base 0.577. Rejected: selection counts body crossings only.
+
+### Exp 173 - where anchors and second points sit (explore_ihist.py, sets 1-4, pixel-identified pairs)
+Anchor bars spread over 0-160 (few after 160). Second points pile up on a few bars: 13 bars before the end 254 of 1442, 10 bars 104, 24 bars 115, 12 bars 51. The same spikes appear in all four sets, which were fetched on the same day.
+These are market-wide swing dates (all windows share the calendar), not part of the algorithm. Caveat for every measurement here: windows are cross-sectionally correlated, so the effective sample is smaller than the window count.
