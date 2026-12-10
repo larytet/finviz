@@ -290,3 +290,19 @@ Parameters (L, K, minA, tol, max_cross) chosen on pooled identified pairs; small
 
 ### Exp 125 - the second shown line of a kind (107 two-line windows with both pairs identified)
 Same j (fan into one recent swing) 44; chained (later line's anchor = earlier line's j) 37; same i 0. Generators from the two-step line A: chain (first acceptable anchor to j' = A's anchor) matches the other shown line 45/412, fan (latest acceptable anchor to the same j) 33/412; next qualifying swing J[1] 17.7%. When two lines are shown, line A is one of them 64% (single-line windows 44%). Second-line mechanism unresolved.
+
+### Exp 126 - one rule line per qualifying j, then choose (explore_multij.py)
+Oracle (any generated line = strongest) 0.457-0.547; best chooser "longest" (j L10 K5) 0.429, latest 0.415, max predicted strength 0.27-0.34. Fallback over j with validity checks (crossings after j, minimum j - i): best 0.357 end-to-end vs 0.356 plain. No gain.
+
+### Exp 127 - gradient boosting as measuring stick for pair selection
+HistGradientBoosting over 14 pair features, grouped 5-fold CV top-1 0.539 (logit 0.537, fitted linear score 0.52, best plain rule 0.387) among window-sides with the true pair in the candidate set. The linear pair score sits at the ceiling of what geometric features of the bars explain; the rest of Finviz's choice is driven by something not in these features.
+
+## Final state after session 6 (validate.py, sets 1 / 2 / 3)
+Exact (100% or within rounding): canvas mapping and x1 (100/100/100), price range (99.0/99.5/99.6), kinds 4-11 composition, strength sqrt(Sa*Sb), status = min, kind from slopes (100/100/100), barsCount independence.
+Near exact: status kinds 2/3 (96.0/95.8/95.9), status kind 1 (98.6/97.6/96.9), kind 1 on half-gridline (93.7/90.4/90.8), channel slope averaging <= 1 px (85.0/81.1/91.2).
+Approximate:
+- Selection of the strongest kind 2/3 line: pair score 47.1/43.2/42.6 (set-1 weights 49.1/44.6/42.0, held out on 2 and 3); two-step rule without weights 45.3/42.7/39.2; old exp 44 rule 43.7/34.1/36.6. Ceiling with geometric features about 54% conditional.
+- Bounces (original lines) 74.1/66.7/65.8; every counting variant plateaus at about 70% pooled.
+- Strength R^2 on log strength (pooled formula, original lines) 0.607/0.570/0.551; with current-bar features 0.60 CV pooled.
+- Kind 1 choice 40.7/35.2/36.2; logit ceiling 43.7%.
+Not solved: the second shown line of a kind, the intraday strength effect, two-line pattern bounces, and which flat lines get kinds 12-15.
