@@ -35,21 +35,22 @@ and `evaluate.py` runs on responses you collect yourself (check Finviz's terms b
     window's most extreme body and whose drawn length is <= 400 px; 2 bounces: double, 3+: multiple. Strength is a grade 1-3.
 11. **Kinds 16-17** (head and shoulders / inverse): three body pivots, the middle one the window extreme. Reporting rule not found.
 
-## Agreement of `finviz_patterns.detect` (evaluate.py, three sample sets: 287 / 192 / 282 windows)
+## Agreement of `finviz_patterns.detect` (evaluate.py; sets 1-3: 287 / 192 / 282 windows used for fitting, set 4: 209 held-out windows)
 
-| Piece | Set 1 | Set 2 | Set 3 |
-|---|---|---|---|
-| Price range exact | 99.0% | 99.5% | 99.6% |
-| Line shown = Finviz's strongest line of that kind | 46.7% | 43.8% | 42.8% |
-| Line shown = one of Finviz's lines | 50.4% | 49.6% | 47.9% |
-| Given a matching line: status | 96.0% | 96.1% | 94.5% |
-| Given a matching line: bounces exact | 81.3% | 78.8% | 77.5% |
-| Given a matching line: strength within x2 | 51.8% | 51.4% | 50.2% |
-| Kind 1 level exact | 40.7% | 35.2% | 36.2% |
-| Kinds 12-15 identical | 93.0% | 92.7% | 90.8% |
-| Kinds 4-11 (composition from Finviz's own lines, validate.py) | 100% | 100% | 100% |
-| Kinds 4-11 bounces from Finviz's own lines (alternation runs) | 81.1% | 82.1% | 78.0% |
-| Kinds 4-11: valid pair of Finviz's lines reported or not | 87.9% | 90.4% | 87.8% |
+| Piece | Set 1 | Set 2 | Set 3 | Set 4 (held out) |
+|---|---|---|---|---|
+| Price range exact | 99.0% | 99.5% | 99.6% | 99.5% |
+| Line shown = Finviz's strongest line of that kind | 46.4% | 44.6% | 43.6% | 47.4% |
+| Line shown = one of Finviz's lines | 50.2% | 50.4% | 48.9% | 50.1% |
+| Given a matching line: status | 96.4% | 96.2% | 95.3% | 94.5% |
+| Given a matching line: bounces exact | 80.9% | 77.5% | 77.1% | 73.5% |
+| Given a matching line: strength within x2 | 52.0% | 54.4% | 51.6% | 45.5% |
+| Kind 1 level exact | 40.7% | 35.2% | 36.2% | 37.1% |
+| Kinds 12-15 identical | 93.4% | 92.7% | 90.4% | 91.9% |
+| Kinds 4-11 kind from Finviz's own lines (validate.py) | 100% | 100% | 100% | 99.4% |
+| Kinds 4-11 bounces from Finviz's own lines (alternation runs) | 81.1% | 82.1% | 78.0% | 82.7% |
+| Kinds 4-11: valid pair of Finviz's lines reported or not | 87.9% | 90.4% | 87.8% | 87.6% |
+| Sloped line y2 reproduced by pixel-point construction (some body j) | 91.3% (sets 1-3) | | | 89.9% |
 
 Measuring sticks (gradient boosting / conditional logit on the same features): line choice about 54% conditional on the true pair being a candidate,
 kind 1 choice about 44%. The remaining part of Finviz's choices and of its strength score is not explained by the window's bar geometry.
