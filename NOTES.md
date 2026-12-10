@@ -511,3 +511,4 @@ Wick (high for resistance, low for support) crossings between i and j (> 3 px, >
 ### Exp 173 - where anchors and second points sit (explore_ihist.py, sets 1-4, pixel-identified pairs)
 Anchor bars spread over 0-160 (few after 160). Second points pile up on a few bars: 13 bars before the end 254 of 1442, 10 bars 104, 24 bars 115, 12 bars 51. The same spikes appear in all four sets, which were fetched on the same day.
 These are market-wide swing dates (all windows share the calendar), not part of the algorithm. Caveat for every measurement here: windows are cross-sectionally correlated, so the effective sample is smaller than the window count.
+Check (explore_mktj.py, 1101 strongest lines): my pair score picks those dates as often as Finviz does (j 13 / 10 / 24 bars back: mine 195 / 84 / 99, Finviz 169 / 80 / 96). The market calendar is not a hidden input to selection.
