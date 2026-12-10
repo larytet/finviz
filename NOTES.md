@@ -466,3 +466,11 @@ detect now draws sloped lines through the floored points: strongest line 0.467 -
 Originals through floored pixel points, slopes averaged, rotated about the midpoint of x1..600: both lines' y1 and y2 within 1 px for 156/170, within 2 px 167/170, but exact (floor) only 2/170. Round / ceil / integer-midpoint variants: at most 28/170.
 Drawn channel lines are not exactly parallel: only 110/170 admit one common slope given flooring of y1, y2. The mean (56), mean angle (60), length-weighted (44) and inverse-length-weighted (33) averages are each feasible in only some pairs.
 The midpoint-rotation model is right to about 1 px; the exact arithmetic is not recovered (it has no visible effect).
+
+### Exp 163 - kind 1 level vs volume-at-price profile (explore_k1vp.py, 498 levels on half-gridlines)
+Profiles over half-gridline bins (volume or bar count, spread over high-low, body or close; full window or last 100 bars). Top-1 of the most-populated bin 0.052-0.078, of the least-populated 0.004-0.058, chance 0.060, top-3 0.26-0.28. The swing rule gets 0.412 on the same set. Kind 1 is not a volume profile node (no POC or HVN/LVN).
+
+### Exp 164 - swing orders on integer pixel rows (explore_floororder.py, explore_k1px.py)
+Orders measured on floor(body px), with ties not exceeding: identified pairs (exp 161) with anchor order >= 10 968 -> 996 of 1130, second point order >= 3 1031 -> 1066, both 886 -> 943. Pixel rows fit Finviz's swing test better.
+In detect (weights unchanged): strongest line 0.469/0.443/0.432 -> 0.464/0.446/0.436 (pooled 647 = 647), kinds 4-11 presence 0.690/0.656/0.663 -> 0.686/0.672/0.670. Neutral; kept for consistency with exp 161.
+Kind 1 with pixel orders: K 10/15/20 0.360/0.352/0.338 vs price 0.352/0.378/0.367. Kind 1 swings stay in price space.

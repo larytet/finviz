@@ -124,7 +124,8 @@ class _Line:
 def _select_line(body, top, price, unit, high_range, px_per_price):
     """Best (anchor, second point) pair by the exp. 104 linear score; half-gridline snapping makes the line flat."""
     sign = 1 if top else -1
-    orders = [extremity(body, k, top) for k in range(WINDOW_BARS)]
+    pixel_body = np.floor(body)  # exp. 163: swings are measured on integer pixel rows (ties count as not exceeded)
+    orders = [extremity(pixel_body, k, top) for k in range(WINDOW_BARS)]
     anchors = [k for k in range(WINDOW_BARS) if min(orders[k]) >= ANCHOR_MIN_ORDER]
     seconds = [k for k in range(WINDOW_BARS - SECOND_RECENT_BARS, WINDOW_BARS)
                if min(orders[k]) >= SECOND_MIN_ORDER or (k >= WINDOW_BARS - SECOND_MIN_ORDER and orders[k][0] >= SECOND_MIN_ORDER)]
