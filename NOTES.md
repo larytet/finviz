@@ -658,3 +658,6 @@ Open question: twins also differ strongly in volume (SPY 56M vs IVV 7.5M a day),
 ### Exp 199 - suffix and prefix extremes in the defining points (explore_twins4.py, explore_suffix.py, 1956 pixel-identified pairs, sets 1-4)
 In the SPY/IVV/VOO/VTI/BBUS family Finviz's resistances share j = bar 174 (left order 3, right order to the end), and my score ranks those lines 3rd-7th.
 Overall: j is a suffix extreme (no later body more extreme) 0.748, within 2 px 0.780; i is the extreme of [i, j] 0.583; i is a prefix extreme 0.586. The earliest suffix extreme with left order >= 3 in the last 60 bars = j 0.438; latest with left order >= 10 0.388 (two-step rule 0.40). The pair score already rewards this through j's right order; nothing new.
+
+### Exp 200 - kind 1 strength again (explore_k1s2.py, explore_k1s3.py; fit sets 1-3, fresh set)
+Two-sided touch clusters (tol 5/10 px, merge 3) and their spacing, straddling bodies, share above, log typical move, close distance (px and v), level row, log mean volume, log dollar volume, log price: linear train R^2 0.15, fresh -0.08; GBM fresh -0.04. Spearman with log S: volume 0.01, dollar volume 0.03, price 0.06. Twin charts give the same kind 1 row with 4x different strength (SPY 81087 vs IVV 19076). Kind 1 strength stays unexplained.
