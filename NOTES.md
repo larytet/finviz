@@ -436,3 +436,13 @@ Best rule kept: candidate set above (recall 17/17, precision 17/170). Not wired 
 417 of 1522 window-kinds show two lines. In the 107 two-line cases with both pairs identified: the two lines never share the anchor (0/107); they share the second point in 44; in 24 the weaker line starts at the stronger line's second point (chain). Strength ratio stronger/weaker: median 3.7 (p10 1.45, p90 42).
 Given Finviz's first line, the weaker line is the best-scoring exp-101 candidate with a different anchor and an end more than 8 px away in 36 of 74 (0.49; same as the first-line conditional rate). Any distance 4-12 px gives 35-36; requiring a different second point too gives 16.
 Presence of a second line: predicting it from my second candidate's strength (thresholds 100-1500), the score gap to the first, or the strength ratio is always worse than "never" (0.726). Gradient boosting on (first strength, second strength, score gap) gets 0.719 CV. Whether a second line is shown is not explained by these quantities; detect keeps emitting one line per kind.
+
+### Exp 156 - strength vs history before the window, all 1000-bar files (explore_prewin3-4.py, 55 lines)
+Exp 37's identical-geometry horizontals (TQQQ, F, BAC, FDX supports): bars back to the first crossing of the backward-extended level 168 / 135 / 135 / 15, strengths 362 / 1314 / 915 / 685. Not monotone.
+On all 55 lines with long history, the strength residual (exp 69 formula) vs the clean backward length correlates 0.21 (log 0.31), and vs crossings in the 50 bars before the window -0.30. Touches in the clean backward segment: 0.03. A small real effect (residual variance about 9%); it can't explain exp 37 and needs history the window does not include.
+
+### Exp 157 - strength vs relative volume at the touches (explore_relvol.py, 1823 lines)
+Residual vs sum / mean of log(volume at touch / window mean volume): +0.08 / +0.10. Mean volume, today's relative volume, the line's share of window volume and anchor volume: all |corr| <= 0.04. Volume is not the hidden part of strength.
+
+### Exp 158 - is the unexplained part of strength per window or per line? (explore_fe.py)
+Window fixed effects (694 windows with >= 2 lines, 1757 lines): within-window refit R^2 0.526 (pooled 0.475 with the same 6 terms). The within-window share of residual variance is 0.56. Independent per-line noise alone would give 0.61, so window-level factors (today's bar, ticker, price level, volume) carry only about 8% of the residual. The hidden input is per line.
