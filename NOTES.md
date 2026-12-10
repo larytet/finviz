@@ -461,3 +461,8 @@ floor x, floor y: some j 0.913, unique j 0.750; exact x, floor y 0.736; floor x,
 So Finviz rasterises both defining points to integer pixels before extrapolating. The 108 remaining lines: 22 fit a high, 12 a low.
 With this identification: 1130 pairs (was 885), candidate recall 0.726 (was 0.69). Refit conditional logit on these labels: conditional 0.495, end to end 0.375 (exact-pixel labels 0.523 / 0.370). Selection does not improve.
 detect now draws sloped lines through the floored points: strongest line 0.467 -> 0.469, 0.438 -> 0.443, 0.428 -> 0.432; status given match 0.960/0.961/0.945 -> 0.961/0.962/0.957; exact x1,y2 given match 0.669/0.648/0.613 -> 0.664/0.676/0.622.
+
+### Exp 162 - exact pixels of channel lines (explore_chanpx*.py, 170 kind 9/10 pairs)
+Originals through floored pixel points, slopes averaged, rotated about the midpoint of x1..600: both lines' y1 and y2 within 1 px for 156/170, within 2 px 167/170, but exact (floor) only 2/170. Round / ceil / integer-midpoint variants: at most 28/170.
+Drawn channel lines are not exactly parallel: only 110/170 admit one common slope given flooring of y1, y2. The mean (56), mean angle (60), length-weighted (44) and inverse-length-weighted (33) averages are each feasible in only some pairs.
+The midpoint-rotation model is right to about 1 px; the exact arithmetic is not recovered (it has no visible effect).
