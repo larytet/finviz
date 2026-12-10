@@ -546,3 +546,8 @@ Candidates (anchor order >= 10, level = floor or ceil of the anchor in U/2 units
 ### Exp 180 - pivot series and per-j construction (explore_pivdef.py, explore_perj.py, sets 1-4)
 Anchor recall (order >= 10) and candidates per side: floored body 0.876 / 6.3, body 0.848 / 5.8, wick 0.592 / 5.8, close 0.571 / 5.8, body midpoint 0.597 / 5.5. Pivots are found on bodies in integer pixel rows.
 One candidate per recent swing j (earliest anchor with <= c crossings between), then ranked (1840 window-kinds, strongest-line hit): by pair score c 4 0.443, 2 0.442, 1 0.429, 0 0.392; by touches 0.22-0.23; latest j 0.18; longest 0.18. Full pair-score search 0.450. Restricting to per-j earliest anchors loses a little.
+
+### Exp 181 - held-out strength ceiling (explore_sgbm4.py, fit on sets 1-3, R^2 on set 4)
+5-term linear (exp 69 form, refit) 0.422; linear on 36 features (5 terms, anchor orders, crossings, sum |touch gap|, close gap, flat, side, max/min spacing, max excursion, anchor bar, 20-segment minimum-gap profile) 0.475; gradient boosting on the same 0.534.
+Permutation importance (set 4): sum log(1+e) 0.30, slope 0.13, sum log d 0.12, anchor left order 0.04, min gap in bars 180-189 0.03, the rest <= 0.024 each. GBM on subsets: 5 terms 0.402, + spacing/excursion extremes 0.441, + crossings/close/anchor order 0.468.
+The extra explainable variance (about 0.06-0.11) is spread thinly over many features, with no compact term to add. The exp 69 formula stays as the deliverable.
