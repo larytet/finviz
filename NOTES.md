@@ -672,3 +672,17 @@ Twin charts show the number of lines of a kind is stable under small perturbatio
 ### Exp 203 - pair-score weights re-checked on the fresh set (explore_refitW.py)
 Strongest-line top-1 on Finviz's lines (train = sets 1-3 + the non-fresh part of set 4, 1840 window-kinds; fresh 671): W101 0.450 / 0.441; set-1 weights W101_SET1 0.461 / 0.458; conditional logit refit on train 0.456 / 0.449.
 detect switched to W101_SET1: strongest line 0.464/0.449/0.438/0.464/0.458 -> 0.489/0.463/0.430/0.479/0.471 (sets 1/2/3/4/fresh; set 1 is in-sample for these weights). Out of sample (sets 2-4) pooled 0.454 -> 0.462. Kinds 4-11 presence set 4 0.660 -> 0.645; kinds 12-15 set 4 0.918 -> 0.927.
+
+## Session 6 (2026-12-10 ~21:40Z): user checks; from now on fit on ALL samples (user: Finviz is deterministic, ~1,400 windows, in-sample agreement is what counts)
+
+### Exp 204 - same-ticker repeats with a pixel tolerance (user check 2; explore_repeat.py, 20 tickers)
+t1 (16:15, _b1000) vs t2 (17:45, _t2), last close changed in all 20: Finviz lines identical in every coordinate (strongest 39/39, all lines 55/55, kind 1 18/18). Strengths still move a few % (exp 73).
+t0 (14:16 morning, set 1) vs t1 or t2: Finviz strongest line exact 29/38, within 4 px 35/38 (0.92); lines kept within 4 px 49/54 (user: 85/96 = 0.885); kind 1 row within 4 px 17/18. detect: 34/40 exact, 40/40 within 4 px.
+So Finviz is stable under last-bar changes. The exp 198 twin figure (0.47, already measured with 6 px / 8 px tolerance after removing the constant shift) applies only to charts shifted by 5-10 px against the grid (and with different volume). It is not general self-inconsistency, so it does not by itself explain the selection plateau. README reworded.
+
+### Exp 205 - kind 1 grid and touch scores (user check 3; explore_k1user.py, explore_k1step.py, explore_k1miss.py, explore_k1snap*.py, sets 1-4, 939 kind 1 windows)
+On a half-gridline row 0.923; within 1 px of a 12.5 px grid 0.346. The 12.5 px grid is an artifact of 6-unit ranges (U/2 = 25 px: 0.86 on it), otherwise 0.10-0.51.
+On-grid share by units in the range: 5: 0.67, 6: 0.78, 7: 0.92, 8-11: 0.99-1.00. Finer steps (U/4, U/10) and range/20 or range/24 do not rescue 5-6-unit ranges.
+The 72 off-grid levels are 10-14 px from the nearest half-gridline (i.e. near the midpoint between gridlines) and within 1.6 px of some body, but often of only 1-2 bodies and no swing of order >= 5. Their prices (363.333, 384.167, ...) are integer pixel rows converted back, so the level is a pixel row.
+Snapping swings to the grid only within T px (6-12) before voting: kind 1 exact 0.381 -> 0.28-0.377 (worse; raw rows split the votes).
+Choice among half-gridline candidates (867 on-grid windows, median 17 candidates): touches within 0.5% top-1 0.053, recency-weighted 0.068, volume-weighted 0.054, role reversal (min of touches from above / below) 0.051, crossings 0.045, nearest to close 0.092, major swings (order >= 15, current rule) 0.414 (median rank 2).
