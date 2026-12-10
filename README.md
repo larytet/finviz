@@ -13,7 +13,8 @@ and `evaluate.py` runs on responses you collect yourself (check Finviz's terms b
    max / min are the window's high / low rounded outwards to the gridline unit (1, 2, 5 or 10 x 10^n of one tenth of the span). Coordinates are floors.
 3. **Lines (kind 2 resistance, 3 support) are built on candle bodies** (max(open, close) for resistance, min for support) through two points: an older
    major swing (extreme for >= 10 bars on both sides) and a recent swing in the last 60 bars. Crossings between the points are tolerated.
-   If both points round to the same half-gridline the line is flat at that level.
+   The line runs through the integer pixel points (floor x, floor y) of the two bodies and is extrapolated to x = 600 (91% of lines
+   reproduce y2 exactly this way). If both points round to the same half-gridline the line is flat at that level.
    Lines weaker than strength 100 are not shown; at most two lines per kind.
 4. **Channels.** If the resistance and support slopes differ by less than about 0.1 px/px, both lines are rotated about the midpoint of their drawn
    segment to the average slope (this is why channel lines start off-price).

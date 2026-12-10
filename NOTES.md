@@ -446,3 +446,18 @@ Residual vs sum / mean of log(volume at touch / window mean volume): +0.08 / +0.
 
 ### Exp 158 - is the unexplained part of strength per window or per line? (explore_fe.py)
 Window fixed effects (694 windows with >= 2 lines, 1757 lines): within-window refit R^2 0.526 (pooled 0.475 with the same 6 terms). The within-window share of residual variance is 0.56. Independent per-line noise alone would give 0.61, so window-level factors (today's bar, ticker, price level, volume) carry only about 8% of the residual. The hidden input is per line.
+
+### Exp 159 - strength residual vs selection-stage features (explore_spair.py, 879 identified pairs)
+Correlations with the exp 69 residual: crossings after j -0.21, sum of |touch distance| -0.22, anchor left order +0.18, others |r| <= 0.08. All 11 together explain 0.118 of the residual (in-sample), the same gain as the earlier "nine extra" terms (CV R^2 0.57 -> 0.60). Within the measured ceiling.
+
+### Exp 160 - candidate recall and anchor relaxation (explore_recall*.py)
+609/885 identified Finviz pairs are exp-101 candidates (0.69). Misses: 131 anchors with min order < 10 (95 of them only the left order < 10), 64 second points older than 60 bars, 135 second points that are not swings (47 with left order 0).
+Relaxing the anchor to right order >= 10 and left order >= L: strongest-line hit L=10 0.445, 7 0.441, 5 0.443, 0 0.443. More recall brings in as many confusers: no gain.
+
+### Exp 161 - lines are built through integer pixel points (explore_logscale.py, explore_jseries*.py, explore_jnear.py, explore_jround*.py, explore_px*.py)
+Log-price construction is worse than linear (some consistent body j: 967 vs 1181 of 1628 anchored sloped lines). Lines with no exact body j (447) are not a special subset (rank, bounces, pattern membership all about 27%), but 84% of them have a body j within 1.5 px of y2 (random offset 34%).
+Building the line through (floor X, floor body y) of anchor and second point and flooring the extrapolated y at x=600 (1238 non-channel sloped lines whose y1 = floor(anchor body)):
+floor x, floor y: some j 0.913, unique j 0.750; exact x, floor y 0.736; floor x, exact y 0.580; exact 0.556; round variants 0.48-0.69. Chance (y2 shifted by 7-15 px) 0.17-0.20.
+So Finviz rasterises both defining points to integer pixels before extrapolating. The 108 remaining lines: 22 fit a high, 12 a low.
+With this identification: 1130 pairs (was 885), candidate recall 0.726 (was 0.69). Refit conditional logit on these labels: conditional 0.495, end to end 0.375 (exact-pixel labels 0.523 / 0.370). Selection does not improve.
+detect now draws sloped lines through the floored points: strongest line 0.467 -> 0.469, 0.438 -> 0.443, 0.428 -> 0.432; status given match 0.960/0.961/0.945 -> 0.961/0.962/0.957; exact x1,y2 given match 0.669/0.648/0.613 -> 0.664/0.676/0.622.

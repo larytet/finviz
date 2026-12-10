@@ -154,7 +154,12 @@ def _select_line(body, top, price, unit, high_range, px_per_price):
     if best is None:
         return None
     _, i, j, y0, slope, flat = best
-    return _Line(KIND_RESISTANCE if top else KIND_SUPPORT, i, j, y0, slope, flat)
+    line = _Line(KIND_RESISTANCE if top else KIND_SUPPORT, i, j, y0, slope, flat)
+    if not flat:  # exp. 161: Finviz draws the line through the integer pixel points (floor x, floor y) of anchor and second point
+        line.x0, line.y0 = math.floor(X[i]), math.floor(body[i])
+        line.slope = (math.floor(body[j]) - line.y0) / (math.floor(X[j]) - line.x0)
+        line.drawn_y0, line.drawn_slope = line.y0, line.slope
+    return line
 
 
 def _line_strength(gap, line, anchor):
@@ -284,7 +289,7 @@ def detect(open_, high, low, close) -> list[dict]:
             continue
         bounces = len(touch_clusters(gap[:WINDOW_BARS - BOUNCE_SKIP_LAST], line.anchor, tol=BOUNCE_TOL_PX))
         touches[kind] = touch_clusters(gap, line.anchor)
-        x1, y1, y2 = int(math.floor(X[line.anchor])), int(math.floor(line.drawn(X[line.anchor]))), int(math.floor(line.drawn(CANVAS_WIDTH)))
+        x1, y1, y2 = int(math.floor(X[line.anchor])), int(math.floor(line.drawn(line.x0) + 1e-9)), int(math.floor(line.drawn(CANVAS_WIDTH) + 1e-9))
         status = status_from_distance((c[-1] - y2) if kind == KIND_RESISTANCE else (y2 - c[-1]))
         rec = _record(kind, strength, status, bounces, x1, y1, 600, y2)
         records.append(rec)
