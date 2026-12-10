@@ -23,7 +23,7 @@ X = np.arange(WINDOW_BARS) * CANVAS_WIDTH / (WINDOW_BARS - 1)  # bar 0 at x=0, b
 KIND_LEVEL, KIND_RESISTANCE, KIND_SUPPORT = 1, 2, 3
 
 # Line selection (exp. 104): candidate pairs (anchor i, second point j) and the linear pair score weights.
-ANCHOR_MIN_ORDER = 10      # anchor must be the body extreme for >= 10 bars on both sides
+ANCHOR_MIN_ORDER = 7       # exp 215: anchor must be the body extreme for >= 7 bars on both sides (was 10)
 SECOND_RECENT_BARS = 60    # second point j within the last 60 bars
 SECOND_MIN_ORDER = 3       # ... and a body extreme for >= 3 bars on both sides (or up to the last bar)
 CROSS_TOL_PX = 3.0

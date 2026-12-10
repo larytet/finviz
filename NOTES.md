@@ -742,3 +742,9 @@ As the pair-score feature, the joint strength gives 0.4974 vs the regression str
 Second line of a kind (2511 window-kinds, P(two) 0.277): threshold on the second-best candidate's log strength 0.712, on the score gap 0.715, on the first line's strength 0.713, vs "never" 0.723. When Finviz shows two lines, our second-best distinct candidate is its second line in 0.147. Still unpredictable.
 Kind 1 strength vs two-sided pivot strength at the true level (939): Spearman resistance-from-below 0.18, support-from-above 0.17, max 0.23, sum of both 0.29, product 0.13; one combined two-sided touch sequence 0.21-0.23. Better than earlier features (0.1-0.2) but still weak.
 Kind 1 choice among half-gridlines (867 on-grid windows): two-sided pivot strength alone 0.310; swing votes 0.413; votes + 0.7 x log strength 0.423 (+9 windows). Not adopted.
+
+### Exp 215 - looser anchors (explore_miss2.py, explore_miss3.py, explore_anchor2.py)
+Finviz's strongest line is missing from the candidates in 474 of 2511 window-kinds: 70 flat, 404 sloped. Of the sloped, 282 have no candidate at that x1 and 122 have the right anchor but the wrong second point.
+Sloped strongest lines whose anchor has order < 10 (285): 207 are not channel lines and start on a body, 72 are channel lines. Their min order is spread over 2-9; right order >= 10 in 0.64, left in 0.28.
+Candidates and top-1 with the exp-212 weights (refit in brackets): min order 10 0.811 / 0.496; 7 0.867 / 0.501 (0.501); 5 0.897 / 0.499 (0.499); right >= 10 and left >= 3 0.880 / 0.495 (0.496). Coverage rises 6-9 points but the score barely uses it.
+detect with order 7, sets 1/2/3/4: strongest line 0.507/0.476/0.466/0.507 -> 0.502/0.476/0.475/0.515 (pooled 1241 -> 1251 of 2511); one of Finviz's lines 0.534/0.524/0.519/0.545; kinds 4-11 presence 0.686/0.688/0.691/0.670; bounces given a match 0.881/0.873/0.843/0.822. Adopted.

@@ -12,7 +12,7 @@ and `evaluate.py` runs on responses you collect yourself (check Finviz's terms b
 2. **Canvas.** 600 x 300 px. Bar b sits at x = b * 600 / 199; x1 = floor(x of the start bar). Price maps to y = (max - price) * 300 / (max - min), where
    max / min are the window's high / low rounded outwards to the gridline unit (1, 2, 5 or 10 x 10^n of one tenth of the span). Coordinates are floors.
 3. **Lines (kind 2 resistance, 3 support) are built on candle bodies** (max(open, close) for resistance, min for support) through two points: an older
-   major swing (extreme for >= 10 bars on both sides) and a recent swing in the last 60 bars. Crossings between the points are tolerated.
+   major swing (extreme for >= 7 bars on both sides) and a recent swing in the last 60 bars. Crossings between the points are tolerated.
    The line runs through the integer pixel points (floor x, floor y) of the two bodies and is extrapolated to x = 600 (91% of lines
    reproduce y2 exactly this way). If both points round to the same half-gridline the line is flat at that level.
    Lines weaker than strength 100 are not shown; at most two lines per kind. Which candidate pair is shown is approximated by a
@@ -54,14 +54,14 @@ and `evaluate.py` runs on responses you collect yourself (check Finviz's terms b
 | Piece | Set 1 | Set 2 | Set 3 | Set 4 |
 |---|---|---|---|---|
 | Price range exact | 99.0% | 99.5% | 99.6% | 99.6% |
-| Line shown = Finviz's strongest line of that kind | 50.7% | 47.6% | 46.6% | 50.7% |
-| Line shown = one of Finviz's lines | 54.0% | 52.6% | 50.6% | 53.5% |
+| Line shown = Finviz's strongest line of that kind | 50.2% | 47.6% | 47.5% | 51.5% |
+| Line shown = one of Finviz's lines | 53.4% | 52.4% | 51.9% | 54.5% |
 | Given a matching line: status | 96.3% | 95.3% | 94.4% | 94.6% |
-| Given a matching line: bounces exact | 87.6% | 87.9% | 83.5% | 82.7% |
-| Given a matching line: strength within x2 | 59.7% | 56.3% | 56.2% | 54.4% |
+| Given a matching line: bounces exact | 88.1% | 87.3% | 84.3% | 82.2% |
+| Given a matching line: strength within x2 | 59.7% | 54.5% | 54.7% | 54.2% |
 | Kind 1 level exact | 40.7% | 35.2% | 36.2% | 38.5% |
 | Kinds 12-15 identical | 94.1% | 93.2% | 91.8% | 93.0% |
-| Kinds 4-11 present in both or neither (end to end) | 69.0% | 67.7% | 69.1% | 66.8% |
+| Kinds 4-11 present in both or neither (end to end) | 68.6% | 68.8% | 69.1% | 67.0% |
 | Kinds 4-11 kind from Finviz's own lines (validate.py) | 100% | 100% | 100% | 99.5% |
 | Kinds 4-11 bounces from Finviz's own lines (alternation runs of bounce pivots) | 85.4% | 85.5% | 85.5% | 87.2% |
 | Kind 2/3 bounces from Finviz's own lines (all lines, bounce pivots) | 79.1% | 78.8% | 80.3% | 76.0% |
