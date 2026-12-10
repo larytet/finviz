@@ -800,3 +800,10 @@ Kind 1 (absolute distance): inner threshold 10 -> 10.5 gives 0.9744 -> 0.9776.
 Live-price check: 135 of 143 windows with a status error become fully consistent with one common price shift (median 2 px, 0.21 of a mean daily move, 90th percentile 5.4 px), 130 of 138 multi-line windows. Consistent with status being computed from a live price that is not in the response (as for strength, exp 206), though the test is weak.
 Adopted: thresholds (-50, -10.5, 10.5, 50); kinds 2/3 status from line.original(600).
 End to end, status given a match, sets 1/2/3/4: 0.946/0.949/0.949/0.935 -> 0.965/0.958/0.946/0.939 (pooled 0.942 -> 0.949). Nothing else changes.
+
+### Exp 224 - exact channel rotation arithmetic (explore_chan*.py; 306 kinds 9-11 patterns, sets 1-4)
+Search over both second points j_r, j_s for pixel-point original lines rotated to a common slope, all four drawn ends (y1, y2 of both lines) compared with Finviz:
+rotation about the midpoint of x1..600 with the mean slope: within +-1 px 0.892, exact 0.020; angle mean 0.889 / 0.023; about the anchor 0.124 / 0.026; raw body y 0.840 / 0.092.
+Rotating the integer drawn ends (y1 = floor body, y2 = floor extrapolation) about their midpoint and rounding: exact 0.281 (angle mean 0.291); other rounding of the inputs / outputs (floor, round, trunc, raw, raw X) 0.00-0.27.
+Drawn slopes of the two lines agree to +-0.008 px/px (rounding only); drawn start minus anchor body: median 0, IQR +-3.9 px.
+Conclusion: the midpoint rotation to a common slope is right to +-1 px, the exact integer arithmetic is not found. Nothing adopted.
