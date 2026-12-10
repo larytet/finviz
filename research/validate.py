@@ -2,7 +2,7 @@
 import glob, json, os, re, sys, math, numpy as np
 from feats import X, px, line_y
 from touches import touch_clusters
-from rules import classify, same, order, gaps_for, original_lines, line_from, pxw, nice_unit, half_grid_index, kind1_level, select_line as select_line_snap, select_line_score, W101_SET1, select_line_rule, shape_kind
+from rules import classify, same, order, gaps_for, original_lines, line_from, pxw, nice_unit, half_grid_index, kind1_level, select_line as select_line_snap, select_line_score, W101_SET1, select_line_rule, shape_kind, pattern_bounces
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import finviz_patterns as fp
 def load(d):
@@ -52,6 +52,11 @@ def main(d):
                 if a and b:
                     add("kinds 4-11: strength = sqrt(Sa*Sb)", abs(math.sqrt(a["strength"]*b["strength"])-p["strength"])<=1e-3*p["strength"])
                     add("kinds 4-11: status = min", p["status"]==min(a["status"],b["status"]))
+                    _O=original_lines(w); _Po,_Pc=pxw(w["open"],w),pxw(w["close"],w); _T=[]
+                    for _p in (a,b):
+                        _i=int(np.flatnonzero(np.floor(X)==_p["x1"])[0]); _sg=1 if _p["kind"]==2 else -1
+                        _body=np.minimum(_Po,_Pc) if _sg==1 else np.maximum(_Po,_Pc); _g=_sg*(_body-line_from(_O[id(_p)])); _T.append((gaps_for(_g,_i),_i))
+                    add("kinds 4-11: bounces = alternation runs (exp 146)", pattern_bounces(_T[0][0],_T[1][0],_T[0][1],_T[1][1])==p["bounces"])
                     add("kinds 4-11: kind from slopes", classify((p["x1"],p["y1"],p["x2"],p["y2"]),(p["x3"],p["y3"],p["x4"],p["y4"]),0.04)[0]==k)
         O=original_lines(w); Po,Pc=pxw(w["open"],w),pxw(w["close"],w)
         U=nice_unit(max(w["high"]),min(w["low"])); ppx=(w["patternsMaxRange"]-w["patternsMinRange"])/300; Mx=w["patternsMaxRange"]

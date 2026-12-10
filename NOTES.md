@@ -382,3 +382,15 @@ Touch counted only if price moves >= R px away within N bars: best 0.706 (R 8, N
 
 ### Exp 145 - kind 1 strength vs a flat line at the same level (83 pairs)
 corr log S1 vs log S_flat 0.634; log ratio quantiles 10/50/90%: -0.67 / 0.50 / 2.96. Line formula applied to kind 1 with touches from both sides over the full width (L = 600): corr 0.23-0.30 for all side and tolerance variants. log(S1/S_flat) from touches before the flat line's start, length ratio, crossings: in-sample R^2 0.30 at most. Kind 1 strength is not a line strength over a longer span.
+
+### Exp 146 - bounces of kinds 4-11 = alternation runs (explore_k411b*.py)
+Two-line bounces B are always >= 3; (2, 2) components always give 3, so B is not a function of the component counts (best formula max(3, ceil mean) 0.67).
+Rule: collect the touch bars of both (original) lines, keep those from the later line's start onward, ignore the last 2 bars, sort by time,
+merge consecutive touches on the same line into one run, B = max(3, number of runs). A bounce of a pattern is a move from one line to the other.
+| touches used | set 1 | set 2 | set 3 |
+|---|---|---|---|
+| my touches (tol 8, merge 8), all patterns | 167/206 = 0.811 | 119/145 = 0.821 | 156/200 = 0.780 |
+| patterns whose component touch counts I reproduce (268) | 0.910 pooled | | |
+| old: max(3, ceil mean of Finviz counts) | 0.680 | 0.655 | 0.670 |
+End cut-off: 0 bars 0.896, 2 bars 0.910, 5 bars 0.881 (268 clean patterns). Counting from the earlier line's last touch before the later start: 0.04.
+Wired into finviz_patterns.detect (end to end, same two lines as Finviz: 30/32 bounces) and validate.py.

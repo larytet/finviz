@@ -167,3 +167,10 @@ def shape_kind(w, p, T=16, Lmax=400):
     d=((np.maximum(o,c).max()-lvl) if top else (lvl-np.minimum(o,c).min()))/pp
     if d<=T and 600-p["x1"]<=Lmax: return (12 if top else 13)+(2 if p["bounces"]>=3 else 0)
     return None
+
+def pattern_bounces(res_touches, sup_touches, res_anchor, sup_anchor, skip_last=2):
+    """Exp. 146: kinds 4-11 bounces = runs of alternation between the two lines' touches, from the later line's start, ignoring the
+    last 2 bars, at least 3."""
+    later=max(res_anchor,sup_anchor)
+    s=sorted([(b,0) for b in res_touches]+[(b,1) for b in sup_touches]); s=[t for t in s if later<=t[0]<200-skip_last]
+    return max(3, 1+sum(1 for a,b in zip(s,s[1:]) if a[1]!=b[1]) if s else 0)

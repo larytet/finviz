@@ -60,6 +60,9 @@ def main(directory: str) -> None:
         add("kinds 4-11 present in both or neither", bool(f2) == bool(m2))
         if f2 and m2:
             add("  both present: same kind", m2[0]["kind"] in [p["kind"] for p in f2])
+            same2 = [p for p in f2 if same_line(m2[0], p) and same_line({"x1": m2[0]["x3"], "y2": m2[0]["y4"]}, {"x1": p["x3"], "y2": p["y4"]})]
+            if same2:
+                add("  same two lines: bounces", m2[0]["bounces"] == same2[0]["bounces"])
         f3 = sorted(p["kind"] for p in theirs if 12 <= p["kind"] <= 15)
         m3 = sorted(p["kind"] for p in mine if 12 <= p["kind"] <= 15)
         add("kinds 12-15 identical set", f3 == m3)

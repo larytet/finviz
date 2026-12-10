@@ -8,7 +8,8 @@ on the 600 x 300 virtual canvas.
 Exact (100% or within rounding on 761 windows): canvas mapping, price range, x1, kinds 4-11 composition (kind, strength, status).
 Near exact: status (96-98%), channel slope averaging, half-gridline levels, kinds 12-15 labels (94-98%).
 Approximate: which line is shown (43-49% match Finviz's strongest line), bounces (69-75%), strength (R^2 0.55-0.61 on log strength),
-kind 1 level choice (35-41%). Not reproduced: kind 1 strength (returned as None), the second line of a kind, kinds 16-17.
+kind 1 level choice (35-41%). Kinds 4-11 bounces: alternation runs between the two lines (78-82%).
+Not reproduced: kind 1 strength (returned as None), the second line of a kind, kinds 16-17.
 """
 import math
 
@@ -199,6 +200,16 @@ def _classify(res, sup):
     return 8
 
 
+def _pattern_bounces(res_touches, sup_touches, res_anchor, sup_anchor, skip_last=2):
+    """Kinds 4-11 (exp. 146): touches of both lines in time order from the later line's start (last 2 bars ignored); consecutive touches
+    on the same line form one run; bounces = number of runs, at least 3."""
+    later = max(res_anchor, sup_anchor)
+    seq = sorted([(b, 0) for b in res_touches] + [(b, 1) for b in sup_touches])
+    seq = [t for t in seq if later <= t[0] < WINDOW_BARS - skip_last]
+    runs = 1 + sum(1 for a, b in zip(seq, seq[1:]) if a[1] != b[1]) if seq else 0
+    return max(3, runs)
+
+
 def _record(kind, strength, status, bounces, x1, y1, x2, y2, x3=0, y3=0, x4=0, y4=0):
     return {"kind": kind, "strength": strength, "status": status, "bounces": bounces,
             "x1": x1, "y1": y1, "x2": x2, "y2": y2, "x3": x3, "y3": y3, "x4": x4, "y4": y4}
@@ -251,7 +262,7 @@ def detect(open_, high, low, close) -> list[dict]:
                 line.drawn_y0 = float(line.original(mid)) - average * (mid - line.x0)
                 line.drawn_slope = average
 
-    shown = {}
+    shown, touches = {}, {}
     for kind, (line, body) in lines.items():
         sign = 1 if kind == KIND_RESISTANCE else -1
         gap = sign * (body - line.original(X))
@@ -259,6 +270,7 @@ def detect(open_, high, low, close) -> list[dict]:
         if strength is None or strength < MIN_LINE_STRENGTH:
             continue
         bounces = len(touch_clusters(gap[:WINDOW_BARS - BOUNCE_SKIP_LAST], line.anchor, tol=BOUNCE_TOL_PX))
+        touches[kind] = touch_clusters(gap, line.anchor)
         x1, y1, y2 = int(math.floor(X[line.anchor])), int(math.floor(line.drawn(X[line.anchor]))), int(math.floor(line.drawn(CANVAS_WIDTH)))
         status = status_from_distance((c[-1] - y2) if kind == KIND_RESISTANCE else (y2 - c[-1]))
         rec = _record(kind, strength, status, bounces, x1, y1, 600, y2)
@@ -279,6 +291,7 @@ def detect(open_, high, low, close) -> list[dict]:
         kind = _classify(res, sup)
         if kind is not None:
             records.append(_record(kind, math.sqrt(res["strength"] * sup["strength"]), min(res["status"], sup["status"]),
-                                   math.ceil((res["bounces"] + sup["bounces"]) / 2),
+                                   _pattern_bounces(touches[KIND_RESISTANCE], touches[KIND_SUPPORT], shown[KIND_RESISTANCE][1].anchor,
+                                                    shown[KIND_SUPPORT][1].anchor),
                                    res["x1"], res["y1"], res["x2"], res["y2"], sup["x1"], sup["y1"], sup["x2"], sup["y2"]))
     return records
