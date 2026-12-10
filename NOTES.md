@@ -244,3 +244,28 @@ Anchor order >= 10: bodies 0.852, highs/lows 0.590, closes 0.584; bodies with 1 
 | drop single-bar touches farther than t px | <= 0.697 |
 | count swing pivots (order k) within tol, merged by 8 bars; best body k=7 tol 10 | 0.710 |
 Confusion: the main error is +1 (3 vs 2: 167, 4 vs 3: 99). The extra clusters look like normal ones (median closest approach 3.1 px vs 2.7 px). Bounce counting plateaus at about 70%; the exact Finviz rule is not one of these.
+
+### Exp 113 - how many lines per kind
+Per window and kind (2 or 3): 0 lines 81, 1 line 1024, 2 lines 417; never more. With two lines, one starts early (median x1 105; peak at bars 20-29) and one late (median x1 416; often bars 150-179, where single lines almost never start); 288/417 have opposite slope signs; the longer one is the stronger in 296/417.
+Pair score (exp 104) rank of the true line: single 0.457 top-1, earlier-of-two 0.475, later-of-two 0.118 (23% not in candidate set). Pair score top-1 matches any shown line 0.496 (vs strongest 0.445).
+
+### Exp 114 - second (short) line as a separate short-window pass
+Same score, anchors restricted to i >= start with order capped at the sub-window: best (start 120) matches the later line 0.309. Better than 0.118 but not the mechanism. Pattern (kinds 4-11) membership by slot: single 0.55, earlier 0.41, later 0.61: not the driver either.
+
+### Exp 115 - ZigZag pivots (2-10% on bodies)
+2%: i in zigzag 0.94, j 0.87, but i and j are 5+ swings apart in 76%; 10%: i 0.68, j 0.59. Not consecutive-swing lines; order-based pivots describe the pair at least as well.
+
+### Exp 116 - strength vs current-bar features (pooled, 1286 lines with exact bounces, grouped CV)
+Base 6-feature formula CV R^2 0.572; + close gap 0.574; + bars since last touch 0.575; + sum touch distance 0.575; all nine extra 0.600. Within same-day snapshot pairs (187 identical lines, 54 pairs): ticker-pair fixed effect explains 0.19 of dlogS, + d|close gap| 0.29 (coef -0.004 per px, not stable: BAC fits, ARCO resistance lines move the other way). Intraday effect stays unexplained.
+
+### Exp 117 - kind 1 conditional logit ceiling (499 windows, U/2 candidates; swing counts at 6 orders, crossings, touches, close distance, grid parity, midline distance)
+CV top-1 0.437 vs rule 0.41: the simple major-swing count already captures what these features hold.
+
+### Exp 118 - anatomy of pair-score misses (551 window-sides with the true pair in the set)
+hit 291; same i wrong j 80; same j wrong i 103; both differ 77. Wider candidate sets with refitted logit, end-to-end top-1 over 778: (10,3,60) 0.370, (5,3,60) 0.364, (5,1,80) 0.356, (3,1,80) 0.361, (1,1,100) 0.355. The current candidate set is optimal.
+
+### Exp 119 - smoothing before pivot detection
+True anchor coverage at order >= 10: raw bodies 0.852 (5.1 candidates per side), SMA3 0.806 (4.7), EMA 0.5 0.686, SMA5 0.592. Smoothing hurts at every order: rejected.
+
+### Exp 120 - pre-window history (20 tickers with 1000 bars)
+16/16 true anchors whose left order is capped by the window start are also extremes in the longer history, but so are 89/89 of all such candidates: uninformative.

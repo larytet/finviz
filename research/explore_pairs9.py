@@ -1,0 +1,31 @@
+import numpy as np, collections, sys
+from scipy.optimize import minimize
+from hz_common import windows, X
+from rules import order
+from pairs_common import identified_pairs
+minA,minJ,recent=int(sys.argv[1]),int(sys.argv[2]),int(sys.argv[3])
+def fx(s,top,i,j,o):
+    sg=1 if top else -1; a=(s[j]-s[i])/(X[j]-X[i]); ly=s[i]+a*(X-X[i]); g=sg*(s-ly)
+    cb=int((g[i+1:j]<-3).sum()); ca=int((g[j+1:]<-3).sum())
+    idx=np.flatnonzero(np.abs(g[i:])<=8)+i; t=1+int((np.diff(idx)>8).sum()) if len(idx) else 0
+    return [np.log1p(cb),np.log1p(ca),t,(600-X[i])/600,np.log1p(min(o[i])),np.log1p(o[i][0]),np.log1p(o[j][1]),(199-j)/60,(j-i)/200,np.log1p(o[i][1]),np.log1p(o[j][0]),abs(a),float(min(o[i])>=10),float(min(o[j])>=3)]
+data=[]; tot=0
+for w in windows():
+    P=identified_pairs(w)
+    for top in (True,False):
+        T=[(d["i"],d["j"]) for d in P if d["top"]==top]
+        if not T: continue
+        tot+=1; s=[d for d in P if d["top"]==top][0]["body"]; o=[order(s,k,top) for k in range(200)]
+        I=[k for k in range(200) if min(o[k])>=minA]; J=[k for k in range(200-recent,200) if min(o[k])>=minJ or (k>=200-minJ and o[k][0]>=minJ)]
+        K=[(i,j) for i in I for j in J if j-i>=5]
+        y=np.array([k in T for k in K])
+        if y.any(): data.append((np.array([fx(s,top,i,j,o) for i,j in K]),y))
+def nll(b,D):
+    t=0
+    for Xg,y in D: z=Xg@b; mx=z.max(); t-=np.log(np.exp(z[y]-mx).sum())-np.log(np.exp(z-mx).sum())
+    return t+0.01*b@b
+rng=np.random.default_rng(0); idx=rng.permutation(len(data)); hits=0; nf=data[0][0].shape[1]
+for f in np.array_split(idx,5):
+    fs=set(f); tr=[data[k] for k in idx if k not in fs]; b=minimize(nll,np.zeros(nf),args=(tr,),method="L-BFGS-B").x
+    for k in f: Xg,y=data[k]; hits+=y[np.argmax(Xg@b)]
+print(f"minA {minA} minJ {minJ} recent {recent}: in set {len(data)}/{tot}, CV top1 conditional {hits/len(data):.3f}, end-to-end {hits/tot:.3f}")
