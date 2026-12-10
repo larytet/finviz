@@ -65,3 +65,45 @@ def original_lines(w):
 def line_from(orig, x=X):
     x0, y0, b = orig
     return y0 + b * (x - x0)
+
+import math
+def nice_unit(high, low, intervals=10):
+    """Gridline spacing of the canvas (the unit used by nice_range)."""
+    step=(high-low)/intervals; base=10.0**math.floor(math.log10(step)); m=math.ceil(step/base)
+    m=10 if m>5 else 5 if m>2 else 2 if m>1 else m
+    return m*base
+
+def half_grid_index(price, U):
+    return round(price/(U/2))
+
+def kind1_level(w, K=15):
+    """Approximate kind 1 level (pixel y): the half-gridline whose band collects the most major body swings (extreme for >= K bars
+    both sides), ties to the level nearest the last close. Returns floor pixel y or None."""
+    M,m=w["patternsMaxRange"],w["patternsMinRange"]; U=nice_unit(max(w["high"]),min(w["low"])); pp=(M-m)/300
+    o,c=np.array(w["open"],float),np.array(w["close"],float); bt,bb=np.maximum(o,c),np.minimum(o,c)
+    D={}
+    for j in range(len(c)):
+        for v,top in ((bt[j],True),(bb[j],False)):
+            s=-bt if top else bb
+            if min(order(s,j,True))>=K: D.setdefault(half_grid_index(v,U),[]).append(j)
+    if not D: return None
+    k=max(D,key=lambda k:(len(D[k]),-abs(k*U/2-c[-1])))
+    return math.floor((M-k*U/2)/pp+1e-9)
+
+def select_line(w, kind, recent=60, minA=10, max_cross=6, tol=3, snap=True):
+    """Exp. 44 selection, plus half-gridline snapping: if anchor and second point round to the same U/2 level, the line is flat there.
+    Returns (touches, length, x1, y2_px)."""
+    M,m=w["patternsMaxRange"],w["patternsMinRange"]; U=nice_unit(max(w["high"]),min(w["low"])); pp=(M-m)/300
+    o,c=pxw(w["open"],w),pxw(w["close"],w); top=kind==2; s=np.minimum(o,c) if top else np.maximum(o,c); sg=1 if top else -1
+    price=M-s*pp
+    ords=[order(s,j,top) for j in range(200)]; j=max(range(200-recent,200),key=lambda j:ords[j][0]); C=[]
+    for i in range(0,j-2):
+        if min(ords[i])<minA: continue
+        if snap and half_grid_index(price[i],U)==half_grid_index(price[j],U):
+            y=(M-half_grid_index(price[i],U)*U/2)/pp; ly=np.full(200,y)
+        else:
+            a=(s[j]-s[i])/(X[j]-X[i]); ly=s[i]+a*(X-X[i])
+        g=sg*(s-ly)
+        if (g[i:]<-tol).sum()>max_cross: continue
+        C.append((len(gaps_for(g,i)),600-X[i],int(np.floor(X[i])),ly[-1]+(ly[-1]-ly[-2])*0 if True else 0))
+    return max(C) if C else None

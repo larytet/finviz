@@ -177,3 +177,9 @@ Both lines are built as normal anchored lines. If their slopes differ by less th
 - Candidate levels are multiples of half the nice_range unit (half-gridlines). 90.8% of kind 1 and flat kind 2/3 levels sit exactly there.
 - Flat support / resistance lines (and, through them, double / multiple tops and bottoms, kinds 12-15) are ordinary lines whose two defining points round to the same half-gridline; the line is drawn flat at that level from the anchor bar.
 - Kind 1: best approximation so far = the half-gridline with the most major body swings (extreme for >= 15 bars on both sides), ties to the level nearest the last close: 41.2%.
+| 89 | rules.py: nice_unit, half_grid_index, kind1_level (exp. 88 rule), select_line with half-gridline snapping; validate.py extended | per set (1 / 2 / 3): kind 1 on half-gridline 93.7 / 90.4 / 90.8%; kind 1 chosen 40.7 / 35.2 / 36.2%; flat line on half-gridline 85.1 / 84.8 / 92.2%; flat line start bar rounds to its level 88.1 / 71.7 / 88.3% |
+| 90 | Selection with snapping (exp. 44 rule + flatten when anchor and second point share a half-gridline) | 43.1 / 34.3 / 36.6% vs 43.7 / 34.1 / 36.6% without: no change |
+| 91 | Selection when Finviz's strongest line is flat vs sloped (explore_hz12.py) | flat 27/132 = 20.5%, sloped 528/1309 = 40.3%: the recent-pivot rule rarely produces the flat lines |
+| 92 | Levels off the half-gridlines (67) vs canvas coarseness (explore_hz13.py) | canvas spanning >= 8 gridline units: 99-100% on U/2. 5 / 6 / 7 units: 60 / 76 / 87% on U/2; misses sit near the middle between half-gridlines |
+| 93 | Level step = nice step for N = 15..40 intervals of hi-lo or canvas range (explore_hz14.py) | best 69% (N=20): worse than U/2 (90.8%) |
+| 94 | Off-grid levels inspected (explore_hz15.py) | many at finer round prices (EWTX 48.50, EXTR 21.50, ERX 97.50, FCF 21.75, MCD 285) but no single finer step fits; some not round (APD 272.6-272.8, F 11.26-11.28). Unsolved, coarse canvases only |

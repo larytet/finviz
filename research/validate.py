@@ -2,7 +2,7 @@
 import glob, json, os, re, sys, math, numpy as np
 from feats import X, px, line_y
 from touches import touch_clusters
-from rules import classify, same, order, gaps_for, original_lines, line_from, pxw
+from rules import classify, same, order, gaps_for, original_lines, line_from, pxw, nice_unit, half_grid_index, kind1_level, select_line as select_line_snap
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import finviz_patterns as fp
 def load(d):
@@ -54,6 +54,16 @@ def main(d):
                     add("kinds 4-11: status = min", p["status"]==min(a["status"],b["status"]))
                     add("kinds 4-11: kind from slopes", classify((p["x1"],p["y1"],p["x2"],p["y2"]),(p["x3"],p["y3"],p["x4"],p["y4"]),0.04)[0]==k)
         O=original_lines(w); Po,Pc=pxw(w["open"],w),pxw(w["close"],w)
+        U=nice_unit(max(w["high"]),min(w["low"])); ppx=(w["patternsMaxRange"]-w["patternsMinRange"])/300; Mx=w["patternsMaxRange"]
+        k1=[q for q in w["patterns"] if q["kind"]==1]
+        if k1:
+            add("kind 1 level on a half-gridline", math.floor((Mx-half_grid_index(Mx-(k1[0]["y1"]+0.5)*ppx,U)*U/2)/ppx+1e-9)==k1[0]["y1"])
+            add("kind 1 level chosen (major-swing rule)", kind1_level(w)==k1[0]["y1"])
+        for q in w["patterns"]:
+            if q["kind"] in (2,3) and q["y1"]==q["y2"]:
+                lev=half_grid_index(Mx-(q["y1"]+0.5)*ppx,U); i=int(np.flatnonzero(np.floor(X)==q["x1"])[0])
+                add("flat line on a half-gridline", math.floor((Mx-lev*U/2)/ppx+1e-9)==q["y1"])
+                add("flat line start bar open|close rounds to its level", any(half_grid_index(v,U)==lev for v in (w["open"][i],w["close"][i])))
         for q in w["patterns"]:
             if q["kind"] in (9,10):
                 ir=int(np.flatnonzero(np.floor(X)==q["x1"])[0]); is_=int(np.flatnonzero(np.floor(X)==q["x3"])[0]); Lr,Ls=600-X[ir],600-X[is_]
@@ -72,6 +82,7 @@ def main(d):
             if not Lk: continue
             best=max(Lk,key=lambda p:p["strength"]); s=select_line(w,kind)
             add("selection: top-1 = Finviz strongest line", s is not None and same(s[2],s[3],best))
+            s2=select_line_snap(w,kind); add("selection with half-gridline snapping", s2 is not None and same(s2[2],s2[3],best))
     print(f"windows: {len(W)} from {d}")
     for k,(a,n) in M.items(): print(f"  {k:42s} {a:4d}/{n:<4d} = {a/n:.3f}")
     sy,sp=np.array(sy),np.array(sp); print(f"  strength formula (fixed coefficients) R^2 on log strength: {1-((sy-sp)**2).sum()/((sy-sy.mean())**2).sum():.3f}  (n={len(sy)}, corr {np.corrcoef(sy,sp)[0,1]:.3f})")
