@@ -64,7 +64,7 @@ and `evaluate.py` runs on responses you collect yourself (check Finviz's terms b
 
 | Piece | Set 1 | Set 2 | Set 3 | Set 4 |
 |---|---|---|---|---|
-| Price range exact | 99.0% | 99.5% | 99.6% | 99.6% |
+| Price range exact (Finviz serves it as float32) | 100% | 100% | 100% | 100% |
 | Line shown = Finviz's strongest line of that kind | 56.9% | 55.4% | 55.9% | 58.0% |
 | Line shown = one of Finviz's lines | 60.1% | 60.7% | 59.5% | 60.7% |
 | Given a matching line: status | 97.0% | 95.4% | 94.9% | 94.8% |

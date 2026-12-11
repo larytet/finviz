@@ -897,3 +897,6 @@ log S vs log(|close - level| / price): corr -0.19; vs log distance in px: 0.00. 
 
 ### Exp 245 - channel bounces on the drawn vs original line (explore_bchan.py; 612 channel member lines)
 Bounce pivots against the original (pre-averaging) line 494 exact (0.807), against the drawn line 452 (0.739). Bounces are counted on the original line, as detect does.
+
+### Exp 246 - the 7 price-range misses are float32 (explore_range.py)
+SGOV, TBLL, XHLF, BIL, NEAR, CLIP, PAAA: Finviz's patternsMinRange / MaxRange equal nice_range rounded to float32 (100.3499984741211 = float32(100.35)). evaluate.py compares at float32: 287/287, 192/192, 282/282, 561/561. The range rule is exact.

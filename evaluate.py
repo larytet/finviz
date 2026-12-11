@@ -33,7 +33,8 @@ def main(directory: str) -> None:
         if "_error" in data or len(data.get("close", [])) != fp.WINDOW_BARS or not data.get("patterns"):
             continue
         low_range, high_range = fp.nice_range(max(data["high"]), min(data["low"]))
-        add("price range exact", abs(low_range - data["patternsMinRange"]) < 1e-6 and abs(high_range - data["patternsMaxRange"]) < 1e-6)
+        add("price range exact (float32)", np.float32(low_range) == np.float32(data["patternsMinRange"])
+            and np.float32(high_range) == np.float32(data["patternsMaxRange"]))
         mine = fp.detect(data["open"], data["high"], data["low"], data["close"])
         theirs = data["patterns"]
         for kind in (fp.KIND_RESISTANCE, fp.KIND_SUPPORT):
