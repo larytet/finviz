@@ -841,3 +841,9 @@ Errors by kind: 8 (converging) 53 false positives; accuracy by kind 4 0.90, 5 0.
 Extra condition: the lines must not have met by x = 600 (width at x = 600 > t): t 0: clusters 0.8821, pivots 0.8895 (t -10..5: 0.878-0.890).
 detect: _classify returns None when the width at x = 600 is <= 0. Kinds 4-11 presence, sets 1/2/3/4: 0.697/0.688/0.713/0.725 (pooled 938 -> 940 of 1322). Reporting with pivots instead of cluster touches end to end: 933, so clusters stay.
 GBM measuring stick for selection with j up to 80 bars back and the strength terms (explore_selgbm4.py): 0.5751 vs linear 0.5743.
+
+### Exp 232 - kind 1: swing votes plus one-sided bounce counts (explore_k1bp.py, explore_k1bp2.py; 939 kind 1 levels)
+For every half-gridline in the range: bounce pivots (exp 222 rule, whole window) of the body tops against it from below (nr) and of the body bottoms from above (ns).
+Score votes + lam x (nr + ns): 0.374-0.380 (lam 0.1-0.25), worse above; votes + lam x min(nr, ns) (role reversal) 0.367; votes + lam x max(nr, ns): lam 0.5 0.3930 (vs 0.3813); nr + ns alone 0.232.
+Swing order K for the votes, alone / with 0.5 x max: K 10 0.365 / 0.372, 12 0.390 / 0.389, 15 0.381 / 0.393, 20 0.361 / 0.387, 25 0.331 / 0.377.
+Adopted: K 15 and KIND1_BOUNCE_WEIGHT 0.5, candidates = all half-gridlines in the range. Kind 1 exact, sets 1/2/3/4: 0.407/0.352/0.362/0.385 -> 0.421/0.360/0.388/0.388 (pooled 358 -> 368 of 939).

@@ -42,6 +42,7 @@ STRENGTH_TOUCH_TOL_PX = 10.0  # exp. 183: strength touches use a 10 px band and 
 STRENGTH_TOUCH_GAP_BARS = 3
 MIN_LINE_STRENGTH = 100.0  # exp. 131: weaker lines are not shown
 KIND1_SWING_ORDER = 15
+KIND1_BOUNCE_WEIGHT = 0.5  # exp 232
 SHAPE_EXTREME_PX = 16.0    # exp. 129
 SHAPE_MAX_LENGTH_PX = 400.0
 PARALLEL_TOL = 0.04
@@ -309,7 +310,9 @@ def _record(kind, strength, status, bounces, x1, y1, x2, y2, x3=0, y3=0, x4=0, y
 
 
 def _kind1_level(open_, close, unit, high_range, px_per_price):
-    """Half-gridline with the most major body swings (extreme for >= 15 bars both sides), ties to the level nearest the last close."""
+    """Half-gridline with the highest score: major body swings (extreme for >= 15 bars both sides) that round to it, plus
+    0.5 x the larger of its bounce counts from below (body tops) and from above (body bottoms) (exp. 232); ties to the level
+    nearest the last close."""
     tops, bottoms = np.maximum(open_, close), np.minimum(open_, close)
     votes = {}
     for k in range(len(close)):
@@ -320,7 +323,17 @@ def _kind1_level(open_, close, unit, high_range, px_per_price):
                 votes[level] = votes.get(level, 0) + 1
     if not votes:
         return None
-    level = max(votes, key=lambda k: (votes[k], -abs(k * unit / 2 - close[-1])))
+    low_range = high_range - CANVAS_HEIGHT / px_per_price
+    top_px, bottom_px = (high_range - tops) * px_per_price, (high_range - bottoms) * px_per_price
+
+    def bounces(gap):
+        return len(_bounce_bars(gap, 0, -1)) if (np.abs(gap) <= BOUNCE_TOL_PX).any() else 0
+
+    def score(k):
+        y = (high_range - k * unit / 2) * px_per_price
+        return votes.get(k, 0) + KIND1_BOUNCE_WEIGHT * max(bounces(top_px - y), bounces(y - bottom_px)), -abs(k * unit / 2 - close[-1])
+    levels = range(int(math.ceil(low_range / (unit / 2) - 1e-9)), int(math.floor(high_range / (unit / 2) + 1e-9)) + 1)
+    level = max(levels, key=score)
     return math.floor((high_range - level * unit / 2) * px_per_price + 1e-9)
 
 

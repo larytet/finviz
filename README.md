@@ -53,7 +53,8 @@ and `evaluate.py` runs on responses you collect yourself (check Finviz's terms b
 9. **Kind 1** (horizontal level) is a body price snapped to the nearest half-gridline (multiple of half the gridline unit) when it lies within about
    9.5 px of it, else the body's own pixel row (92% of levels are on a half-gridline; all when the range spans 8+ units, where every price is within
    9.4 px of one; the 8% off-grid levels are all within 2 px of a body and >= 9.5 px from a half-gridline). It needs strength >= 1000;
-   best rule: the half-gridline with the most major body swings (extreme for >= 15 bars on both sides).
+   best rule: the half-gridline with the most major body swings (extreme for >= 15 bars on both sides) plus half the larger of its
+   bounce counts (item 6) from below and from above.
 10. **Kinds 12-15** (double / multiple top / bottom) copy a flat resistance or support line with >= 2 bounces whose level is within 16 px of the
     window's most extreme body and whose drawn length is <= 400 px; 2 bounces: double, 3+: multiple. Strength is a grade 1-3.
 11. **Kinds 16-17** (head and shoulders / inverse): three body pivots, the middle one the window extreme. Reporting rule not found.
@@ -68,9 +69,9 @@ and `evaluate.py` runs on responses you collect yourself (check Finviz's terms b
 | Given a matching line: status | 96.9% | 95.9% | 94.9% | 94.3% |
 | Given a matching line: bounces exact | 83.5% | 79.5% | 85.3% | 81.7% |
 | Given a matching line: strength within x2 | 60.1% | 62.1% | 57.1% | 60.0% |
-| Kind 1 level exact | 40.7% | 35.2% | 36.2% | 38.5% |
+| Kind 1 level exact | 42.1% | 36.0% | 38.8% | 38.8% |
 | Kinds 12-15 identical | 94.4% | 93.2% | 92.9% | 93.9% |
-| Kinds 4-11 present in both or neither (end to end) | 69.7% | 68.8% | 71.6% | 72.0% |
+| Kinds 4-11 present in both or neither (end to end) | 69.7% | 68.8% | 71.3% | 72.5% |
 | Kinds 4-11 kind from Finviz's own lines (validate.py) | 100% | 100% | 100% | 99.5% |
 | Kinds 4-11 bounces from Finviz's own lines (alternation runs of bounce pivots) | 85.4% | 84.8% | 86.5% | 86.5% |
 | Kind 2/3 bounces from Finviz's own lines (all lines, bounce pivots) | 81.7% | 79.2% | 84.9% | 80.9% |
