@@ -918,3 +918,6 @@ Kind 1 rows (939) on the nearest half-gridline: float64 with epsilon 867, float6
 Pixel-identified lines with float32 pixels: 2061 (float64 1956). Current rule 0.845 (0.847 with the floor at 2); tolerance / order re-grid best 0.8476 (7/10/3/9/30), i.e. unchanged. Errors: over-counts 190 (2 -> 3: 108, 3 -> 4: 57, 4 -> 5: 25), under-counts 100. Of the over-counts the extra bounce is after j in 100 and j is the last pivot in 96; the last pivot is 6-20 bars old in 97. Ignoring the last 1-8 bars (j kept): 0.843-0.847. No change.
 
 Code check after exp 247: detect now drops lines below strength 100 before the channel step, so a hidden line can no longer cause its partner to be rotated. No measured change (all end-to-end counts identical).
+
+### Exp 251 - bounce-pivot count instead of the touch count in the pair score (explore_selpivcnt.py; float32 cache)
+Base 0.5719; pivot count replacing touches 0.5739 (+5 windows, weights re-searched); both 0.5719. Too small to change the score.
