@@ -231,7 +231,7 @@ def _classify(res, sup):
     sr, ss = slope(res), slope(sup)
     xs = max(res["x1"], sup["x1"])
     w0, w1 = y_at(sup, xs) - y_at(res, xs), y_at(sup, CANVAS_WIDTH) - y_at(res, CANVAS_WIDTH)
-    if w0 <= 0:
+    if w0 <= 0 or w1 <= 0:  # exp 231: lines that meet before x = 600 are not reported
         return None
     if sr == 0 and ss == 0:
         return 11

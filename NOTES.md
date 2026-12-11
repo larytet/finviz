@@ -834,3 +834,10 @@ Added to the free exp-218 regression (R^2 0.6430): log max(close distance from t
 
 ### Exp 230 - suppressing our extra kind 2/3 lines (explore_pres2.py)
 Our shown lines: 2628 window-kinds, Finviz shows none of that kind in 123. Medians with vs without a Finviz line: strength 1636 vs 570, pivots 3 vs 2, |slope| 0.22 vs 0.37, j age 22 vs 31, j - i 110 vs 83; crossings and last gap equal. A single threshold on any of these (strength, crossings, last gap, j age, span, pivots, slope, v) does not beat always showing (0.9532).
+
+### Exp 231 - kinds 4-11 reporting: lines that meet inside the chart (explore_rep2.py; 1493 valid pairs of Finviz's own lines, sets 1-4)
+Exp-147 rule: cluster touches 0.8747, bounce pivots (exp 222) 0.8821 (R 3, G 80, E 2 stay best; R 2/4, G 40-200, E 1/3 worse).
+Errors by kind: 8 (converging) 53 false positives; accuracy by kind 4 0.90, 5 0.91, 6 0.79, 7 0.81, 8 0.86, 9 0.94, 10 0.95, 11 0.60 (n 20). Not-reported pairs are wider at the start (median 182 vs 138 px) and narrower at x = 600 relative to the start.
+Extra condition: the lines must not have met by x = 600 (width at x = 600 > t): t 0: clusters 0.8821, pivots 0.8895 (t -10..5: 0.878-0.890).
+detect: _classify returns None when the width at x = 600 is <= 0. Kinds 4-11 presence, sets 1/2/3/4: 0.697/0.688/0.713/0.725 (pooled 938 -> 940 of 1322). Reporting with pivots instead of cluster touches end to end: 933, so clusters stay.
+GBM measuring stick for selection with j up to 80 bars back and the strength terms (explore_selgbm4.py): 0.5751 vs linear 0.5743.
