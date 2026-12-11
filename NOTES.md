@@ -910,3 +910,6 @@ Selection weights re-searched on a float32 candidate cache: 0.5719 with no impro
 ### Exp 248 - channel rotation again, with float32 pixels (explore_chan.py, explore_chan4.py, explore_chan5.py, explore_chan7.py, explore_chan8.py)
 Midpoint rotation to the mean slope: within +-1 px 0.892 -> 0.902, exact still 0.020; integer-end rotation with rounding 0.281 -> 0.284 (angle mean 0.301). float32 does not make the channel arithmetic exact.
 Only 70 of 612 channel member lines start on their anchor body (132 within 1 px, 270 within 3 px), so they are rotated. Inferring the pivot from the slope-matched j pair gives fraction ~0 along x1..600, but that is an artefact of picking j by the average slope alone (extreme original slopes put the intersection at the anchor). Not pursued further.
+
+### Exp 249 - half-gridline rows in float32 (explore_f32grid.py)
+Kind 1 rows (939) on the nearest half-gridline: float64 with epsilon 867, float64 without 866, float32 866-865; flat lines (344): 303-304 in all variants. The grid rows are unaffected by float precision.
