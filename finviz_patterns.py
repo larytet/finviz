@@ -1,5 +1,5 @@
 """Unofficial re-implementation of Finviz's daily chart patterns (trendlines, levels, two-line patterns, double/multiple tops and bottoms),
-reconstructed from the public JSON of the quote endpoint. Rules and their measured agreement are documented in NOTES.md (sessions 1-6).
+reconstructed from the public JSON of the quote endpoint. Rules and their measured agreement are documented in NOTES.md (sessions 1-7).
 
 detect(open, high, low, close) takes the last 200 daily bars and returns pattern records shaped like Finviz's:
     {"kind", "strength", "status", "bounces", "x1", "y1", "x2", "y2", "x3", "y3", "x4", "y4"}
@@ -9,8 +9,8 @@ Exact (100% or within rounding on 1322 windows): canvas mapping, price range, x1
 Near exact: status (96% on Finviz's own lines; the rest needs a live price that is not served), channel slope averaging (+-1 px),
 kind 1 / flat-line levels on half-gridlines, kinds 12-15 labels (93-94% end to end).
 Approximate (in-sample, all collections): which line is shown (56.5% match Finviz's strongest line), bounces given a matching line
-(80-85%), strength (R^2 about 0.64 on log strength, 60% within a factor of 2), kind 1 level choice (39%), kinds 4-11 bounces (85-87%).
-Rough: kind 1 strength (about 2000, within x2 for 56%). Not reproduced: the second line of a kind, kinds 16-17.
+(80-85%), strength (R^2 about 0.66 on log strength, 62% within a factor of 2), kind 1 level choice (47%), kinds 4-11 bounces (85-87%).
+Rough: kind 1 strength (about 2000, within x2 for 52%). Not reproduced: the second line of a kind, kinds 16-17.
 """
 import math
 
@@ -45,8 +45,13 @@ SELECT_STRENGTH_COEF = (7.482, -0.614, -1.796, -0.184, -0.117, 0.094, -1.499, -0
 STRENGTH_TOUCH_TOL_PX = 10.0  # exp. 183: strength touches use a 10 px band and a 3-bar merge gap
 STRENGTH_TOUCH_GAP_BARS = 3
 MIN_LINE_STRENGTH = 100.0  # exp. 131: weaker lines are not shown
-KIND1_SWING_ORDER = 15
-KIND1_BOUNCE_WEIGHT = 0.5  # exp 232
+KIND1_SWING_ORDER = 15     # a kind 1 level needs a body swing of this order somewhere in the window
+KIND1_VOTE_ORDERS = (5, 8, 10, 12, 15, 20, 25)
+KIND1_FEATURES = tuple(f"votes{k}" for k in KIND1_VOTE_ORDERS) + (
+    "nr", "ns", "bmax", "near3", "near5", "near10", "straddle", "cross", "dclose", "dmid", "age", "first", "npiv", "span", "ord1", "ord2",
+    "pcross", "plast")
+KIND1_WEIGHTS = (0.212, -0.088, 0.584, 0.202, 0.029, 0.167, 0.050, 0.209, 0.108, 0.301, 0.015, 0.012, -0.056, 0.001, -0.009, -0.057,
+                 0.254, -1.836, -0.786, -0.087, 2.080, 0.601, 0.470, -0.088, 0.916)  # exp 258/259: joint fit on sets 1-4 + after close
 KIND1_STRENGTH_COEF = (7.5, 0.05, 0.05)  # exp 237: log strength = c0 + c1 swing votes + c2 max one-sided bounces (rough)
 SHAPE_EXTREME_PX = 16.0    # exp. 129
 SHAPE_MAX_LENGTH_PX = 400.0
@@ -319,34 +324,61 @@ def _record(kind, strength, status, bounces, x1, y1, x2, y2, x3=0, y3=0, x4=0, y
             "x1": x1, "y1": y1, "x2": x2, "y2": y2, "x3": x3, "y3": y3, "x4": x4, "y4": y4}
 
 
-def _kind1_level(open_, close, unit, high_range, px_per_price):
-    """Half-gridline with the highest score: major body swings (extreme for >= 15 bars both sides) that round to it, plus
-    0.5 x the larger of its bounce counts from below (body tops) and from above (body bottoms) (exp. 232); ties to the level
-    nearest the last close."""
-    tops, bottoms = np.maximum(open_, close), np.minimum(open_, close)
-    votes = {}
-    for k in range(len(close)):
-        for value, top in ((tops[k], True), (bottoms[k], False)):
-            series = -tops if top else bottoms
-            if min(extremity(series, k, True)) >= KIND1_SWING_ORDER:
-                level = round(value / (unit / 2))
-                votes[level] = votes.get(level, 0) + 1
-    if not votes:
-        return None
+def _kind1_features(open_, close, unit, high_range, px_per_price):
+    """Exp 258 candidate features of every half-gridline in the range (rows ordered like KIND1_FEATURES); also the level indices."""
+    tops, bots = np.maximum(open_, close), np.minimum(open_, close)
+    otop = np.array([min(extremity(-tops, k, True)) for k in range(len(close))])
+    obot = np.array([min(extremity(bots, k, True)) for k in range(len(close))])
+    rtop, rbot = np.round(tops / (unit / 2)), np.round(bots / (unit / 2))
+    tpx, bpx, cpx = (high_range - tops) * px_per_price, (high_range - bots) * px_per_price, (high_range - close) * px_per_price
+    v = max(float(np.abs(np.diff(cpx)).mean()), 1e-6)
+    piv_t, piv_b = set(np.flatnonzero(otop >= 3)), set(np.flatnonzero(obot >= 3))
     low_range = high_range - CANVAS_HEIGHT / px_per_price
-    top_px, bottom_px = (high_range - tops) * px_per_price, (high_range - bottoms) * px_per_price
+    last = len(close) - 1
 
     def bounces(gap):
         return len(_bounce_bars(gap, 0, -1)) if (np.abs(gap) <= BOUNCE_TOL_PX).any() else 0
+    levels = list(range(int(math.ceil(low_range / (unit / 2) - 1e-9)), int(math.floor(high_range / (unit / 2) + 1e-9)) + 1))
+    rows = []
+    for level in levels:
+        y = (high_range - level * unit / 2) * px_per_price
+        f = [int(((rtop == level) & (otop >= k)).sum() + ((rbot == level) & (obot >= k)).sum()) for k in KIND1_VOTE_ORDERS]
+        nr, ns = bounces(tpx - y), bounces(y - bpx)
+        dist = np.minimum(np.abs(tpx - y), np.abs(bpx - y))
+        side = np.sign(cpx - y)
+        touched = np.flatnonzero(dist <= 5)
+        near_t = {k for k in piv_t if abs(tpx[k] - y) <= 9.5}
+        near_b = {k for k in piv_b if abs(bpx[k] - y) <= 9.5}
+        pv = sorted(near_t | near_b)
+        po = sorted([min(otop[k], 200) if k in near_t else 0 for k in pv] + [min(obot[k], 200) for k in pv if k in near_b], reverse=True)
+        pcross = 0
+        if len(pv) >= 2:
+            sd = side[pv[0]:pv[-1] + 1]
+            pcross = int((sd[1:] * sd[:-1] < 0).sum())
+        f += [nr, ns, max(nr, ns), int((dist <= 3).sum()), int((dist <= 5).sum()), int((dist <= 10).sum()),
+              int(((tpx < y) & (bpx > y)).sum()), int((side[1:] * side[:-1] < 0).sum()), abs(cpx[-1] - y) / v, abs(y - 150) / 150,
+              (last - touched[-1]) / 200 if len(touched) else 1.0, touched[0] / 200 if len(touched) else 1.0, len(pv),
+              (pv[-1] - pv[0]) / 200 if len(pv) >= 2 else 0.0, math.log1p(po[0]) if po else 0.0, math.log1p(po[1]) if len(po) > 1 else 0.0,
+              pcross, (last - pv[-1]) / 200 if pv else 1.0]
+        rows.append(f)
+    return levels, np.array(rows, float)
 
-    def score(k):
-        y = (high_range - k * unit / 2) * px_per_price
-        return votes.get(k, 0) + KIND1_BOUNCE_WEIGHT * max(bounces(top_px - y), bounces(y - bottom_px)), -abs(k * unit / 2 - close[-1])
-    levels = range(int(math.ceil(low_range / (unit / 2) - 1e-9)), int(math.floor(high_range / (unit / 2) + 1e-9)) + 1)
-    level = max(levels, key=score)
-    y = (high_range - level * unit / 2) * px_per_price
-    strength = math.exp(KIND1_STRENGTH_COEF[0] + KIND1_STRENGTH_COEF[1] * votes.get(level, 0)
-                        + KIND1_STRENGTH_COEF[2] * max(bounces(top_px - y), bounces(y - bottom_px)))
+
+def _kind1_level(open_, close, unit, high_range, px_per_price):
+    """Kind 1 level (exp 259): the half-gridline with the highest linear score over the exp 258 features (major body swings at several
+    orders, one-sided bounce counts, nearby bodies, crossings, distance to the close and the middle, age of the last touch, and the
+    span / orders of the body pivots near the level); ties to the level nearest the last close. None without a major swing
+    (order >= 15) anywhere in the window."""
+    tops, bottoms = np.maximum(open_, close), np.minimum(open_, close)
+    if not any(min(extremity(series, k, True)) >= KIND1_SWING_ORDER for series in (-tops, bottoms) for k in range(len(close))):
+        return None
+    levels, feats = _kind1_features(open_, close, unit, high_range, px_per_price)
+    score = feats @ np.array(KIND1_WEIGHTS)
+    dclose = feats[:, KIND1_FEATURES.index("dclose")]
+    best = min(range(len(levels)), key=lambda i: (-score[i], dclose[i]))
+    y = (high_range - levels[best] * unit / 2) * px_per_price
+    votes, bmax = feats[best, KIND1_FEATURES.index("votes15")], feats[best, KIND1_FEATURES.index("bmax")]
+    strength = math.exp(KIND1_STRENGTH_COEF[0] + KIND1_STRENGTH_COEF[1] * votes + KIND1_STRENGTH_COEF[2] * bmax)
     return math.floor(y + 1e-9), strength
 
 

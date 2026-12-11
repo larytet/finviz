@@ -935,3 +935,31 @@ Full detect with the exp 252 coefficients in both the pair score and the reporte
 ### Exp 253 - exp 218 strength in the pair score, exp 252 strength for the reported value
 SELECT_STRENGTH_COEF = the exp 218 coefficients with the signed last-bar gap, used only for the log-strength feature of the pair score; the reported strength uses STRENGTH_COEF (exp 252).
 Sets 1-4: strongest line 317 / 196 / 292 / 619 = 1424 / 2511 (0.567, same as exp 247), one of Finviz's lines 335 / 215 / 312 / 646 = 1508, given a match status 0.970 / 0.963 / 0.946 / 0.947, bounces 0.839 / 0.795 / 0.856 / 0.830, exact x1 and y2 +-1 0.693 / 0.623 / 0.679 / 0.633, strength within x2 0.630 / 0.647 / 0.599 / 0.615 (pooled 934 / 1508 = 0.619), kinds 4-11 presence 0.700 / 0.677 / 0.706 / 0.715, kinds 12-15 0.941 / 0.922 / 0.926 / 0.941, kind 1 exact 0.421 / 0.360 / 0.388 / 0.388. Adopted: selection is unchanged from exp 247 and strength keeps the exp 252 gain. Unit tests pass (7).
+
+## Session 7 (2026-12-11): restated after the container loss, kind 1 fit adopted
+Exps 254-257 and the first kind 1 fit (exp 258) ran in a container that was lost in a reboot before anything was committed. Their scripts are gone; the results below are restated from the session summary and the kind 1 log on the ML node (~/fvr/k1fit.log). Only exp 255 and exp 258 were re-checked (cheap); the rest are not re-derived.
+User note: the A/B cookie of the chart page only drives a promotion test; it has no effect on patterns.
+
+### Exp 254 - live price from Nasdaq minute bars (restated; ~/minute_bars_1m/2026-12-10, 60 tickers, 2026-12-09, 8)
+The Nasdaq minute price at the response's lastTime matches Finviz's served last price within cents. Finviz caches patterns per ticker: strengths are identical across fetches hours apart for XLY and SMR.
+Strength carries a factor exp(-lambda |line - live price| / v), lambda about 0.08 (the cross-section's last-bar coefficient is 0.082, exp 252), with the price taken up to about 30 min before serving. It explains under 10% of the strength error. Nothing adopted (the live price is not in the response).
+
+### Exp 255 - after-close refetch (restated; after_close_2026-12-11, fetched 12-11 08:15Z)
+39 of 40 tickers have the same pattern set as in the 12-10 in-session fetch although the served close changed in 33. Status values fit the final close in 19 of 20 cases; when the close fails, an earlier price of the day fits.
+Re-check (any 12-10 fetch of the ticker incl. _b / _t snapshots; kind, x1, y1, y2, x3, y4 and bounces): 57 of 59 identical (ARCO, BAR differ), closes differ in 53, but strengths are identical in only 7. Line sets are cached; strength (and status) follow a price.
+
+### Exp 256 - detect on a last bar rebuilt at the compute time (restated)
+Rebuilding the last bar from minute bars as of the inferred compute time does not change line matches (30/80). Status given an exact line 0.967; kind 1 exact 14/36. No change to detect.
+
+### Exp 257 - identical-geometry pairs and the cross-section (restated)
+145 Finviz lines with identical pixel geometry across fetches: median |dlog S| 0.017; the live-price formula predicts the direction (corr 0.76) at about half the size.
+Cross-section of 3277 Finviz lines: R^2 0.569, about 0.60 with free excursion weights. No change to detect.
+
+### Exp 258 - kind 1 choice: joint candidate score (explore_k1fit.py; 984 windows with a Finviz kind 1, sets 1-4 plus after close)
+Candidates: all half-gridlines in the range; Finviz's row is among them in 911. 27 features per level: swing votes at orders 5-25, one-sided bounce counts, bodies within 3/5/10 px, straddles, close crossings, distance to the close (in v) and to the middle, age of the last and first touch, and the body pivots within 9.5 px (count, span, top two orders, crossings between them, age of the last).
+Top-1 (in-sample): current rule 388 (0.394); joint, conditional logit 394 (0.400), plus a direct search on top-1 466 (0.474), per set 106/221 50/125 89/196 198/397 23/45; pivot-line features only 422 / 441 (0.448); joint without the pivot-line features 400 / 443 (0.450). Held-out checks waived by the user.
+The saved k1fit_weights_joint.npy holds the last family (without pivot-line features, 21 weights): the script named both files by the first word. The all-feature weights are the 3-decimal values in the log; on the old cache and on a cache rebuilt from the current repo they give 465 (0.473).
+
+### Exp 259 - exp 258 weights in detect
+_kind1_level scores every half-gridline with KIND1_WEIGHTS over KIND1_FEATURES (exp 258, logged values; logord and bmin weigh 0), ties to the nearest level, and still returns nothing without a swing of order >= 15. Strength keeps the exp 237 formula.
+Kind 1 exact, sets 1/2/3/4/after close: 93/45/76/154/20 = 388 -> 106/50/88/198/23 = 465 of 984 (0.394 -> 0.473), up on every set. Same level, strength within x2: 194/388 (0.500) -> 243/465 (0.523); status 376/388 (0.969) -> 448/465 (0.963). Kinds 2-15 unchanged. Adopted; unit tests pass (7).
