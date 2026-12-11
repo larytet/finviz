@@ -851,3 +851,8 @@ Variants (explore_k1bp3.py): + 0.5 x votes at K 12 0.3962, + b x min(nr, ns) and
 
 ### Exp 233 - kinds 12-15 grade (explore_grade.py, explore_grade2.py; 98 labels: grade 3 62, 2 33, 1 3)
 Current rule (depth between first and last touch cluster <= 120 px -> 3, else 2): 0.765. Two thresholds on any single feature (depth over clusters or pivots, depth as % of price, depth / mean move, bounces, pivot or cluster span, length, line strength): best 0.776. Grade 3 lines are shallower (median depth 74 vs 150 px) and shorter (266 vs 326 px). Kept.
+
+### Exp 234 - second point given the right anchor (explore_exact.py, explore_jchoice*.py)
+detect's matched lines (tolerance 6 px x1 / 8 px y2): same x1 and y2 within 1 px 918, same x1 but y2 off by 2-8 px 507, other x1 72. So most inexact matches have the right anchor and a nearby second point.
+On 1440 pixel-identified Finviz lines with a unique j that is a candidate (134 more are not candidates): the pair score picks the true j among the anchor's candidates in 1047 (0.727). Rules: zero 10 px crossings then score 948, then strength 893, then swing order 927, then touches 887, most recent 810, extreme slope 817; true j has no crossing after it in 1257 and none at all in 1166.
+A separate j score (16 features incl. j orders, crossing counts, 1.5 px touches, signed slope; coordinate search): 1076 (+29). Too small to justify a second stage; not adopted.
