@@ -863,3 +863,8 @@ Scale terms added to the free regression (0.6430): n x log(px per price) 0.6439,
 
 ### Exp 236 - crossing episodes instead of crossing bars (explore_selepi.py; j up to 80 bars back)
 Pair score with the number of separate crossing episodes (runs of bodies > 10 px beyond) before / after j instead of crossing bar counts: 0.5607 vs 0.5743; both together 0.5743; plus the deepest crossing before / after: 0.5743. Bar counts stay.
+
+### Exp 237 - a rough kind 1 strength (explore_k1str.py; 939 kind 1 levels, features at Finviz's level)
+Log strength mean 8.50, sd 1.38. Least squares on swing votes, one-sided bounce counts nr / ns, 3 px touches, close distance, log v, span, first touch: R^2 0.08-0.19; within x2 0.43 (the median constant 0.468). Least absolute deviations 0.49-0.51. Max of the two one-sided pivot strengths: corr 0.33.
+Within x2 is mode-seeking: best constant 2101 gives 0.540; grid over log S = a + b votes + c max(nr, ns): a 7.5, b 0.05, c 0.05 gives 0.563.
+Adopted in detect (KIND1_STRENGTH_COEF; was None). End to end, level exact and strength within x2, sets 1/2/3/4: 51/93, 21/45, 36/76, 76/154 (pooled 184/368 = 0.50); kind 1 status given the same level 0.989/1.000/0.947/0.961. evaluate.py reports both.

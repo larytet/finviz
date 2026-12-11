@@ -54,7 +54,8 @@ and `evaluate.py` runs on responses you collect yourself (check Finviz's terms b
    9.5 px of it, else the body's own pixel row (92% of levels are on a half-gridline; all when the range spans 8+ units, where every price is within
    9.4 px of one; the 8% off-grid levels are all within 2 px of a body and >= 9.5 px from a half-gridline). It needs strength >= 1000;
    best rule: the half-gridline with the most major body swings (extreme for >= 15 bars on both sides) plus half the larger of its
-   bounce counts (item 6) from below and from above.
+   bounce counts (item 6) from below and from above. Kind 1 strength is barely related to the bar geometry (R^2 <= 0.19); detect returns
+   exp(7.5 + 0.05 votes + 0.05 bounces), about 2000, which is within x2 for 56% of Finviz's levels.
 10. **Kinds 12-15** (double / multiple top / bottom) copy a flat resistance or support line with >= 2 bounces whose level is within 16 px of the
     window's most extreme body and whose drawn length is <= 400 px; 2 bounces: double, 3+: multiple. Strength is a grade 1-3.
 11. **Kinds 16-17** (head and shoulders / inverse): three body pivots, the middle one the window extreme. Reporting rule not found.
@@ -70,6 +71,8 @@ and `evaluate.py` runs on responses you collect yourself (check Finviz's terms b
 | Given a matching line: bounces exact | 83.5% | 79.5% | 85.3% | 81.7% |
 | Given a matching line: strength within x2 | 60.1% | 62.1% | 57.1% | 60.0% |
 | Kind 1 level exact | 42.1% | 36.0% | 38.8% | 38.8% |
+| Kind 1 same level: strength within x2 | 54.8% | 46.7% | 47.4% | 49.4% |
+| Kind 1 same level: status | 98.9% | 100% | 94.7% | 96.1% |
 | Kinds 12-15 identical | 94.4% | 93.2% | 92.9% | 93.9% |
 | Kinds 4-11 present in both or neither (end to end) | 69.7% | 68.8% | 71.3% | 72.5% |
 | Kinds 4-11 kind from Finviz's own lines (validate.py) | 100% | 100% | 100% | 99.5% |
@@ -108,4 +111,4 @@ a few pixels against the grid (the twins also differ in volume). See NOTES.md ex
 
 ## Not reproduced
 
-The second line of a kind, kind 1 strength, the exact strength formula and its intraday changes, kinds 16-17.
+The second line of a kind, kind 1 strength (only a typical value), the exact strength formula and its intraday changes, kinds 16-17.

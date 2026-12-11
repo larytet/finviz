@@ -55,6 +55,9 @@ def main(directory: str) -> None:
         m1 = [p for p in mine if p["kind"] == 1]
         if f1:
             add("kind 1 level exact (when Finviz shows one)", m1 and m1[0]["y1"] == f1[0]["y1"])
+            if m1 and m1[0]["y1"] == f1[0]["y1"] and f1[0].get("strength"):
+                add("  same level: strength within x2", abs(math.log(m1[0]["strength"] / f1[0]["strength"])) <= math.log(2))
+                add("  same level: status", m1[0]["status"] == f1[0]["status"])
         f2 = [p for p in theirs if 4 <= p["kind"] <= 11]
         m2 = [p for p in mine if 4 <= p["kind"] <= 11]
         add("kinds 4-11 present in both or neither", bool(f2) == bool(m2))

@@ -10,7 +10,7 @@ Near exact: status (96% on Finviz's own lines; the rest needs a live price that 
 kind 1 / flat-line levels on half-gridlines, kinds 12-15 labels (93-94% end to end).
 Approximate (in-sample, all collections): which line is shown (56.5% match Finviz's strongest line), bounces given a matching line
 (80-85%), strength (R^2 about 0.64 on log strength, 60% within a factor of 2), kind 1 level choice (39%), kinds 4-11 bounces (85-87%).
-Not reproduced: kind 1 strength (returned as None), the second line of a kind, kinds 16-17.
+Rough: kind 1 strength (about 2000, within x2 for 56%). Not reproduced: the second line of a kind, kinds 16-17.
 """
 import math
 
@@ -44,6 +44,7 @@ STRENGTH_TOUCH_GAP_BARS = 3
 MIN_LINE_STRENGTH = 100.0  # exp. 131: weaker lines are not shown
 KIND1_SWING_ORDER = 15
 KIND1_BOUNCE_WEIGHT = 0.5  # exp 232
+KIND1_STRENGTH_COEF = (7.5, 0.05, 0.05)  # exp 237: log strength = c0 + c1 swing votes + c2 max one-sided bounces (rough)
 SHAPE_EXTREME_PX = 16.0    # exp. 129
 SHAPE_MAX_LENGTH_PX = 400.0
 PARALLEL_TOL = 0.04
@@ -335,7 +336,10 @@ def _kind1_level(open_, close, unit, high_range, px_per_price):
         return votes.get(k, 0) + KIND1_BOUNCE_WEIGHT * max(bounces(top_px - y), bounces(y - bottom_px)), -abs(k * unit / 2 - close[-1])
     levels = range(int(math.ceil(low_range / (unit / 2) - 1e-9)), int(math.floor(high_range / (unit / 2) + 1e-9)) + 1)
     level = max(levels, key=score)
-    return math.floor((high_range - level * unit / 2) * px_per_price + 1e-9)
+    y = (high_range - level * unit / 2) * px_per_price
+    strength = math.exp(KIND1_STRENGTH_COEF[0] + KIND1_STRENGTH_COEF[1] * votes.get(level, 0)
+                        + KIND1_STRENGTH_COEF[2] * max(bounces(top_px - y), bounces(y - bottom_px)))
+    return math.floor(y + 1e-9), strength
 
 
 def detect(open_, high, low, close) -> list[dict]:
@@ -347,9 +351,10 @@ def detect(open_, high, low, close) -> list[dict]:
     o, c = to_pixels(open_, low_range, high_range), to_pixels(close, low_range, high_range)
     records = []
 
-    level = _kind1_level(open_, close, unit, high_range, px_per_price)
-    if level is not None:
-        records.append(_record(KIND_LEVEL, None, status_from_distance(abs(c[-1] - level)), 0, 0, level, 600, level))
+    found = _kind1_level(open_, close, unit, high_range, px_per_price)
+    if found is not None:
+        level, level_strength = found
+        records.append(_record(KIND_LEVEL, level_strength, status_from_distance(abs(c[-1] - level)), 0, 0, level, 600, level))
 
     typical_move = max(float(np.abs(np.diff(c)).mean()), 1e-6)  # exp. 195: mean |close-to-close| move in px
     lines = {}
