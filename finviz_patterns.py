@@ -5,10 +5,11 @@ detect(open, high, low, close) takes the last 200 daily bars and returns pattern
     {"kind", "strength", "status", "bounces", "x1", "y1", "x2", "y2", "x3", "y3", "x4", "y4"}
 on the 600 x 300 virtual canvas.
 
-Exact (100% or within rounding on 761 windows): canvas mapping, price range, x1, kinds 4-11 composition (kind, strength, status).
-Near exact: status (96-98%), channel slope averaging, half-gridline levels, kinds 12-15 labels (94-98%).
-Approximate: which line is shown (43-49% match Finviz's strongest line), bounces given a matching line (82-88%), strength (R^2 0.55-0.61 on log strength),
-kind 1 level choice (35-41%). Kinds 4-11 bounces: alternation runs between the two lines (78-82%).
+Exact (100% or within rounding on 1322 windows): canvas mapping, price range, x1, kinds 4-11 composition (kind, strength, status).
+Near exact: status (96% on Finviz's own lines; the rest needs a live price that is not served), channel slope averaging (+-1 px),
+kind 1 / flat-line levels on half-gridlines, kinds 12-15 labels (93-94% end to end).
+Approximate (in-sample, all collections): which line is shown (56.5% match Finviz's strongest line), bounces given a matching line
+(80-85%), strength (R^2 about 0.64 on log strength, 60% within a factor of 2), kind 1 level choice (39%), kinds 4-11 bounces (85-87%).
 Not reproduced: kind 1 strength (returned as None), the second line of a kind, kinds 16-17.
 """
 import math
