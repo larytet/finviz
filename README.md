@@ -65,16 +65,17 @@ and `evaluate.py` runs on responses you collect yourself (check Finviz's terms b
 | Piece | Set 1 | Set 2 | Set 3 | Set 4 |
 |---|---|---|---|---|
 | Price range exact | 99.0% | 99.5% | 99.6% | 99.6% |
-| Line shown = Finviz's strongest line of that kind | 56.5% | 55.7% | 56.1% | 57.9% |
-| Line shown = one of Finviz's lines | 59.8% | 60.9% | 59.7% | 60.3% |
-| Given a matching line: status | 97.0% | 95.9% | 94.6% | 94.3% |
-| Given a matching line: bounces exact | 83.5% | 79.5% | 85.3% | 81.7% |
-| Given a matching line: strength within x2 | 60.1% | 62.1% | 57.1% | 60.0% |
+| Line shown = Finviz's strongest line of that kind | 56.9% | 55.4% | 55.9% | 58.0% |
+| Line shown = one of Finviz's lines | 60.1% | 60.7% | 59.5% | 60.7% |
+| Given a matching line: status | 97.0% | 95.4% | 94.9% | 94.8% |
+| Given a matching line: x1 and y2 exact (+-1 px) | 69.0% | 62.6% | 67.2% | 62.2% |
+| Given a matching line: bounces exact | 84.0% | 79.0% | 85.4% | 82.7% |
+| Given a matching line: strength within x2 | 60.5% | 63.5% | 58.0% | 60.7% |
 | Kind 1 level exact | 42.1% | 36.0% | 38.8% | 38.8% |
 | Kind 1 same level: strength within x2 | 54.8% | 46.7% | 47.4% | 49.4% |
 | Kind 1 same level: status | 98.9% | 100% | 94.7% | 96.1% |
-| Kinds 12-15 identical | 94.4% | 93.2% | 92.9% | 93.9% |
-| Kinds 4-11 present in both or neither (end to end) | 69.7% | 68.8% | 71.3% | 72.5% |
+| Kinds 12-15 identical | 94.1% | 92.7% | 92.9% | 94.1% |
+| Kinds 4-11 present in both or neither (end to end) | 70.4% | 67.7% | 70.6% | 71.7% |
 | Kinds 4-11 kind from Finviz's own lines (validate.py) | 100% | 100% | 100% | 99.5% |
 | Kinds 4-11 bounces from Finviz's own lines (alternation runs of bounce pivots) | 85.4% | 84.8% | 86.5% | 86.5% |
 | Kind 2/3 bounces from Finviz's own lines (all lines, bounce pivots) | 81.7% | 79.2% | 84.9% | 80.9% |
@@ -82,7 +83,7 @@ and `evaluate.py` runs on responses you collect yourself (check Finviz's terms b
 | Status from Finviz's own lines (kinds 2/3, all sets pooled) | 96.2% | | | |
 | Sloped line y2 reproduced by pixel-point construction (some body j) | 91.3% (sets 1-3) | | | 92.7% |
 
-The strongest-line rate rose from 51% to 56.9% (1428 of 2511 window-kinds) with the 10 px crossing rule and second points up to 80 bars back;
+The strongest-line rate rose from 51% to 57.0% (1430 of 2511 window-kinds) with the 10 px crossing rule and second points up to 80 bars back;
 the lines it adds are harder ones, so bounces and strength given a match fell a little at the same time.
 
 Measuring sticks (gradient boosting / conditional logit on the same features): line choice 55.9% vs 55.6% for the linear score with 60-bar second points (Finviz's line is among the candidates in 86.7%; 89.6% with 80 bars),
