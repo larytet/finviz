@@ -847,3 +847,7 @@ For every half-gridline in the range: bounce pivots (exp 222 rule, whole window)
 Score votes + lam x (nr + ns): 0.374-0.380 (lam 0.1-0.25), worse above; votes + lam x min(nr, ns) (role reversal) 0.367; votes + lam x max(nr, ns): lam 0.5 0.3930 (vs 0.3813); nr + ns alone 0.232.
 Swing order K for the votes, alone / with 0.5 x max: K 10 0.365 / 0.372, 12 0.390 / 0.389, 15 0.381 / 0.393, 20 0.361 / 0.387, 25 0.331 / 0.377.
 Adopted: K 15 and KIND1_BOUNCE_WEIGHT 0.5, candidates = all half-gridlines in the range. Kind 1 exact, sets 1/2/3/4: 0.407/0.352/0.362/0.385 -> 0.421/0.360/0.388/0.388 (pooled 358 -> 368 of 939).
+Variants (explore_k1bp3.py): + 0.5 x votes at K 12 0.3962, + b x min(nr, ns) and a distance-to-close term no further gain; not adopted (3 windows).
+
+### Exp 233 - kinds 12-15 grade (explore_grade.py, explore_grade2.py; 98 labels: grade 3 62, 2 33, 1 3)
+Current rule (depth between first and last touch cluster <= 120 px -> 3, else 2): 0.765. Two thresholds on any single feature (depth over clusters or pivots, depth as % of price, depth / mean move, bounces, pivot or cluster span, length, line strength): best 0.776. Grade 3 lines are shallower (median depth 74 vs 150 px) and shorter (266 vs 326 px). Kept.
