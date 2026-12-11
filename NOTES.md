@@ -875,3 +875,7 @@ A flat-candidate bonus in the pair score (flat candidates are 9.9% of all): b -1
 
 ### Exp 239 - are lines computed on a stale window? (explore_shift.py)
 Non-channel kind 2/3 lines whose y1 equals floor(open or close px) of served bar b + s, where x1 = floor(X[b]), sets 1/2/3/4: s 0 0.823/0.845/0.829/0.836; s -1 0.06-0.07; s +1 and +-2 <= 0.023. Anchors sit on the served window's own bars, so detection is not done on a window shifted by a day (the rest are flat lines at half-gridline levels).
+
+### Exp 240 - only reported channels are averaged (explore_chanthr.py)
+Pairs of shown resistance / support lines (1962, original slopes; 306 reported as kinds 9-11): "slope difference < t" vs reported channel: t 0.06 0.914, 0.08 0.928, 0.1 0.945 (95 false positives, 13 misses), 0.12 0.910. Of the 95 near-parallel pairs that are not reported, 52 have both anchors on their bodies, i.e. were not rotated (69 are in windows with two lines of a kind).
+detect now averages the slopes only when the pair also passes the kinds 4-11 reporting rule (exp 147, cluster touches). End to end, sets 1/2/3/4: strongest line 0.565/0.557/0.561/0.579 (pooled 1418 -> 1428); one of Finviz's lines 0.598/0.609/0.597/0.603 (1497 -> 1510); matched lines exact to +-1 px 0.667/0.618/0.660/0.614 (918/1497 -> 960/1510); status 0.970/0.959/0.946/0.943; kinds 4-11 presence and kinds 12-15 unchanged.

@@ -368,7 +368,10 @@ def detect(open_, high, low, close) -> list[dict]:
 
     if len(lines) == 2:  # channel slope averaging (exp. 61-65): rotate both about the midpoint of their drawn segment
         (r, _), (s, _) = lines[KIND_RESISTANCE], lines[KIND_SUPPORT]
-        if not (r.flat and s.flat) and abs(r.slope - s.slope) < CHANNEL_SLOPE_DIFF:
+        gaps = {kind: (1 if kind == KIND_RESISTANCE else -1) * (body - line.original(X)) for kind, (line, body) in lines.items()}
+        reported = _pattern_reported(touch_clusters(gaps[KIND_RESISTANCE], r.anchor), touch_clusters(gaps[KIND_SUPPORT], s.anchor),
+                                     r.anchor, s.anchor)  # exp 240: only channels that are reported get averaged
+        if not (r.flat and s.flat) and abs(r.slope - s.slope) < CHANNEL_SLOPE_DIFF and reported:
             average = (r.slope + s.slope) / 2
             for line in (r, s):
                 mid = (line.x0 + CANVAS_WIDTH) / 2

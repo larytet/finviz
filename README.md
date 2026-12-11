@@ -19,7 +19,7 @@ and `evaluate.py` runs on responses you collect yourself (check Finviz's terms b
    Lines weaker than strength 100 are not shown; at most two lines per kind. Which candidate pair is shown is approximated by a
    linear score: crossings before / after the second point, touches, length, swing orders of both points, recency of the second
    point, their distance, and the candidate's own log strength (item 7); the strength term alone picks Finviz's line 15% of the time.
-4. **Channels.** If the resistance and support slopes differ by less than about 0.1 px/px, both lines are rotated about the midpoint of their drawn
+4. **Channels.** If the resistance and support slopes differ by less than about 0.1 px/px and the pair is reported as a pattern (item 8), both lines are rotated about the midpoint of their drawn
    segment to the average slope (this is why channel lines start off-price). This reproduces Finviz's channel ends within +-1 px in 89% of
    cases; the exact integer arithmetic is not found (NOTES.md exp 224).
 5. **Status** (-2..+2) is the distance of the last close from the line end at x = 600 (unrounded, before channel rotation) on the intact
@@ -65,9 +65,9 @@ and `evaluate.py` runs on responses you collect yourself (check Finviz's terms b
 | Piece | Set 1 | Set 2 | Set 3 | Set 4 |
 |---|---|---|---|---|
 | Price range exact | 99.0% | 99.5% | 99.6% | 99.6% |
-| Line shown = Finviz's strongest line of that kind | 55.4% | 55.4% | 55.5% | 57.9% |
-| Line shown = one of Finviz's lines | 58.2% | 60.7% | 59.1% | 60.3% |
-| Given a matching line: status | 96.9% | 95.9% | 94.9% | 94.3% |
+| Line shown = Finviz's strongest line of that kind | 56.5% | 55.7% | 56.1% | 57.9% |
+| Line shown = one of Finviz's lines | 59.8% | 60.9% | 59.7% | 60.3% |
+| Given a matching line: status | 97.0% | 95.9% | 94.6% | 94.3% |
 | Given a matching line: bounces exact | 83.5% | 79.5% | 85.3% | 81.7% |
 | Given a matching line: strength within x2 | 60.1% | 62.1% | 57.1% | 60.0% |
 | Kind 1 level exact | 42.1% | 36.0% | 38.8% | 38.8% |
@@ -82,7 +82,7 @@ and `evaluate.py` runs on responses you collect yourself (check Finviz's terms b
 | Status from Finviz's own lines (kinds 2/3, all sets pooled) | 96.2% | | | |
 | Sloped line y2 reproduced by pixel-point construction (some body j) | 91.3% (sets 1-3) | | | 92.7% |
 
-The strongest-line rate rose from 51% to 56.5% (1418 of 2511 window-kinds) with the 10 px crossing rule and second points up to 80 bars back;
+The strongest-line rate rose from 51% to 56.9% (1428 of 2511 window-kinds) with the 10 px crossing rule and second points up to 80 bars back;
 the lines it adds are harder ones, so bounces and strength given a match fell a little at the same time.
 
 Measuring sticks (gradient boosting / conditional logit on the same features): line choice 55.9% vs 55.6% for the linear score with 60-bar second points (Finviz's line is among the candidates in 86.7%; 89.6% with 80 bars),
