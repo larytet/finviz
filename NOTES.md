@@ -900,3 +900,9 @@ Bounce pivots against the original (pre-averaging) line 494 exact (0.807), again
 
 ### Exp 246 - the 7 price-range misses are float32 (explore_range.py)
 SGOV, TBLL, XHLF, BIL, NEAR, CLIP, PAAA: Finviz's patternsMinRange / MaxRange equal nice_range rounded to float32 (100.3499984741211 = float32(100.35)). evaluate.py compares at float32: 287/287, 192/192, 282/282, 561/561. The range rule is exact.
+
+### Exp 247 - pixels are computed in float32 (explore_f32.py, explore_f32b.py, explore_f32c.py, explore_self32.py)
+Non-channel sloped Finviz lines (2274): anchor y1 = floor(open or close px) with float64 pixels 2130, with float32 pixels ((M - p) * 300 / (M - m), all float32) 2199 (73 only in float32, 4 only in float64). Other float32 operation orders 2196-2202.
+Whole line reproduced (anchor y1 and y2 through the pixel point of some later body): float64 1956 (0.860), float32 2061 (0.906). With exp 246 (float32 range), Finviz evidently does its chart arithmetic in float32.
+detect: to_pixels now computes in float32 (research pxw helpers too). End to end, sets 1/2/3/4: strongest line 0.574/0.543/0.553/0.579 (pooled 1430 -> 1424); one of Finviz's lines 0.607/0.596/0.591/0.604 (1514 -> 1508); matched lines exact to +-1 px 0.693/0.623/0.679/0.633 (981 -> 987); bounces 0.839/0.795/0.856/0.830 (0.832); status 0.970/0.963/0.946/0.947; strength within x2 0.612/0.637/0.583/0.608; kinds 4-11 presence 0.700/0.677/0.706/0.715; kinds 12-15 0.941/0.922/0.926/0.941.
+Selection weights re-searched on a float32 candidate cache: 0.5719 with no improving step (float64 cache 0.5743); the -6 windows are within the noise of the weight fit. Adopted for fidelity.

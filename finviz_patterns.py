@@ -67,8 +67,10 @@ def nice_range(high: float, low: float, intervals: int = 10) -> tuple[float, flo
 
 
 def to_pixels(prices, low_range: float, high_range: float) -> np.ndarray:
-    """Pixel y on the 300-high canvas; a higher price has a smaller y."""
-    return (high_range - np.asarray(prices, float)) * CANVAS_HEIGHT / (high_range - low_range)
+    """Pixel y on the 300-high canvas; a higher price has a smaller y. Computed in float32 like Finviz (exp 247)."""
+    f32 = np.float32
+    high, low = f32(high_range), f32(low_range)
+    return ((high - np.asarray(prices, dtype=f32)) * f32(CANVAS_HEIGHT) / (high - low)).astype(float)
 
 
 def status_from_distance(intact_px: float) -> int:
