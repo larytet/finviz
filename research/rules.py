@@ -33,7 +33,9 @@ def gaps_for(g, i0, tol=8, gap=8):
 def same(x1,y2,p): return abs(x1-p["x1"])<=6 and abs(y2-p["y2"])<=8
 
 def pxw(v, w):
-    return (w["patternsMaxRange"]-np.asarray(v,float))*300/(w["patternsMaxRange"]-w["patternsMinRange"])
+    """Exp 247: Finviz maps prices to pixels in float32."""
+    f=np.float32; M,m=f(w["patternsMaxRange"]),f(w["patternsMinRange"])
+    return ((M-np.asarray(v,dtype=f))*f(300)/(M-m)).astype(float)
 
 def original_lines(w):
     """Map id(line record) -> (x_start, y_start, slope) of the ORIGINAL line before channel slope averaging.

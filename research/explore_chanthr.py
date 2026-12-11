@@ -1,33 +1,33 @@
-"""Original (pre-averaging) slope difference of channel pairs, reconstructed with midpoint rotation: d = s_r0 - s_s0 = -2*(o_r/L_r - o_s/L_s)
-... with o = anchor price px - (y1+0.5); choose the open/close anchor combination that best satisfies o_r/L_r + o_s/L_s = 0.
-Compare with the final slope difference of converging pairs (wedges/triangles)."""
-import sys, glob, json, os, numpy as np
-X = np.arange(200)*600/199
-def load(d):
-    for p in sorted(glob.glob(os.path.join(d,"daily_*.json"))):
-        if "_b" in os.path.basename(p): continue
-        w=json.load(open(p))
-        if "_error" not in w and len(w.get("close",[]))==200 and w.get("patterns"): yield w
-def pxw(v,w): return (w["patternsMaxRange"]-np.asarray(v,float))*300/(w["patternsMaxRange"]-w["patternsMinRange"])
-ch=[]; other=[]; ratio_ch=[]
-for d in sys.argv[1:]:
-    for w in load(d):
-        P={k:pxw(w[k],w) for k in ("open","close")}
-        for q in w["patterns"]:
-            if not 4<=q["kind"]<=11: continue
-            sr=-(q["y2"]-q["y1"])/(q["x2"]-q["x1"]); ss=-(q["y4"]-q["y3"])/(q["x4"]-q["x3"])
-            if q["kind"] in (9,10,11):
-                best=None
-                ir=int(np.flatnonzero(np.floor(X)==q["x1"])[0]); is_=int(np.flatnonzero(np.floor(X)==q["x3"])[0]); Lr,Ls=600-X[ir],600-X[is_]
-                for ar in (P["open"][ir],P["close"][ir]):
-                    for as_ in (P["open"][is_],P["close"][is_]):
-                        orr=ar-(q["y1"]+0.5); os_=as_-(q["y3"]+0.5); mis=abs(orr/Lr+os_/Ls)
-                        if best is None or mis<best[0]: best=(mis,orr,os_)
-                _,orr,os_=best
-                # pixel slope (y down) original = s - 2o/L; convert to "up positive" like sr
-                d=abs((-( (q["y2"]-q["y1"])/(q["x2"]-q["x1"]) - 2*orr/Lr)) - (-((q["y4"]-q["y3"])/(q["x4"]-q["x3"]) - 2*os_/Ls)))
-                ch.append(d)
-            else: other.append(abs(sr-ss))
-ch=np.array(ch); other=np.array(other)
-print(f"channels n={len(ch)}: original slope diff quantiles 50/90/95/100: {np.percentile(ch,[50,90,95,100]).round(4)}")
-print(f"wedges/triangles n={len(other)}: slope diff quantiles 0/5/10/50: {np.percentile(other,[0,5,10,50]).round(4)}")
+import numpy as np
+from hz_common import windows
+from rules import original_lines
+A=[]
+for w in windows():
+    O=original_lines(w)
+    R=[p for p in w["patterns"] if p["kind"]==2]; S=[p for p in w["patterns"] if p["kind"]==3]
+    ch={(q["x1"],q["y1"],q["x3"],q["y3"]) for q in w["patterns"] if q["kind"] in (9,10,11)}
+    for r in R:
+        for s in S:
+            d=abs(O[id(r)][2]-O[id(s)][2]); A.append((d,(r["x1"],r["y1"],s["x1"],s["y1"]) in ch, r["y1"]==r["y2"] and s["y1"]==s["y2"]))
+A=np.array(A,float); print("pairs",len(A),"channel",int(A[:,1].sum()))
+for t in (0.02,0.04,0.06,0.08,0.1,0.12,0.15):
+    pred=A[:,0]<t; print(t,"acc %.4f"%np.mean(pred==(A[:,1]==1)),"fp",int((pred&(A[:,1]==0)).sum()),"fn",int((~pred&(A[:,1]==1)).sum()))
+ch=A[A[:,1]==1,0]; nc=A[A[:,1]==0,0]
+print("channel pairs slope diff max %.4f; non-channel pairs below 0.1: %d (min %.4f)"%(ch.max(),(nc<0.1).sum(),nc.min()))
+from rules import X, pxw
+import collections
+C=collections.Counter()
+for w in windows():
+    O=original_lines(w); P={k:pxw(w[k],w) for k in ("open","close")}
+    R=[p for p in w["patterns"] if p["kind"]==2]; S=[p for p in w["patterns"] if p["kind"]==3]
+    ch={(q["x1"],q["y1"],q["x3"],q["y3"]) for q in w["patterns"] if q["kind"] in (9,10,11)}
+    def onbody(p):
+        b=int(np.flatnonzero(np.floor(X)==p["x1"])[0]); return int(np.floor(P["open"][b]))==p["y1"] or int(np.floor(P["close"][b]))==p["y1"]
+    for r in R:
+        for s in S:
+            d=abs(O[id(r)][2]-O[id(s)][2])
+            if d<0.1 and (r["x1"],r["y1"],s["x1"],s["y1"]) not in ch:
+                C["fp pairs"]+=1; C["both on body"]+=onbody(r) and onbody(s); C["flat both"]+=(r["y1"]==r["y2"] and s["y1"]==s["y2"])
+                C["other 4-11 with r"]+=any(q["kind"] in range(4,12) and (q["x1"],q["y1"])==(r["x1"],r["y1"]) for q in w["patterns"])
+                C["multiple lines of a kind"]+=(len(R)>1 or len(S)>1)
+print(dict(C))

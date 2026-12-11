@@ -5,11 +5,12 @@ detect(open, high, low, close) takes the last 200 daily bars and returns pattern
     {"kind", "strength", "status", "bounces", "x1", "y1", "x2", "y2", "x3", "y3", "x4", "y4"}
 on the 600 x 300 virtual canvas.
 
-Exact (100% or within rounding on 761 windows): canvas mapping, price range, x1, kinds 4-11 composition (kind, strength, status).
-Near exact: status (96-98%), channel slope averaging, half-gridline levels, kinds 12-15 labels (94-98%).
-Approximate: which line is shown (43-49% match Finviz's strongest line), bounces (69-75%), strength (R^2 0.55-0.61 on log strength),
-kind 1 level choice (35-41%). Kinds 4-11 bounces: alternation runs between the two lines (78-82%).
-Not reproduced: kind 1 strength (returned as None), the second line of a kind, kinds 16-17.
+Exact (100% or within rounding on 1322 windows): canvas mapping, price range, x1, kinds 4-11 composition (kind, strength, status).
+Near exact: status (96% on Finviz's own lines; the rest needs a live price that is not served), channel slope averaging (+-1 px),
+kind 1 / flat-line levels on half-gridlines, kinds 12-15 labels (93-94% end to end).
+Approximate (in-sample, all collections): which line is shown (56.5% match Finviz's strongest line), bounces given a matching line
+(80-85%), strength (R^2 about 0.64 on log strength, 60% within a factor of 2), kind 1 level choice (39%), kinds 4-11 bounces (85-87%).
+Rough: kind 1 strength (about 2000, within x2 for 56%). Not reproduced: the second line of a kind, kinds 16-17.
 """
 import math
 
@@ -23,19 +24,30 @@ X = np.arange(WINDOW_BARS) * CANVAS_WIDTH / (WINDOW_BARS - 1)  # bar 0 at x=0, b
 KIND_LEVEL, KIND_RESISTANCE, KIND_SUPPORT = 1, 2, 3
 
 # Line selection (exp. 104): candidate pairs (anchor i, second point j) and the linear pair score weights.
-ANCHOR_MIN_ORDER = 10      # anchor must be the body extreme for >= 10 bars on both sides
-SECOND_RECENT_BARS = 60    # second point j within the last 60 bars
+ANCHOR_MIN_ORDER = 7       # exp 215: anchor must be the body extreme for >= 7 bars on both sides (was 10)
+SECOND_RECENT_BARS = 80    # exp 227: second point j within the last 80 bars
 SECOND_MIN_ORDER = 3       # ... and a body extreme for >= 3 bars on both sides (or up to the last bar)
-CROSS_TOL_PX = 3.0
+CROSS_TOL_PX = 10.0        # exp 220: a body crosses the line when it is more than 10 px beyond it (pivots within 10 px still touch)
 TOUCH_TOL_PX = 8.0
 TOUCH_GAP_BARS = 8
-PAIR_WEIGHTS = (-1.8, -0.6, 0.7, 1.6, 0.5, 0.8, 1.7, -5.2, 3.1)
+PAIR_WEIGHTS = (-2.773, -0.763, 0.415, 1.168, 0.445, 0.741, 1.563, -3.899, 3.166, 0.949)  # exp 227: top-1 search on sets 1-4 (last: log strength)
+J_STAGE_DELTA = (-0.496, -0.156, 0.03, -0.18)  # exp 241: second-point re-choice for the chosen anchor
 CHANNEL_SLOPE_DIFF = 0.1   # px/px: below this the resistance/support pair is a channel and both get the average slope
-BOUNCE_TOL_PX = 9.0        # exp. 128: bounces counted with 9 px tolerance, ignoring the last 3 bars
-BOUNCE_SKIP_LAST = 3
-STRENGTH_COEF = (10.709, -2.519, 0.609, 0.342, -0.650, -1.333)  # exp. 69
+BOUNCE_TOL_PX = 7.0        # exp. 208: a bounce is a body pivot (order >= 3 relative to the line) within 7 px on the intact side
+BOUNCE_BEYOND_PX = 10.0    # ... or up to 10 px beyond the line
+BOUNCE_MAJOR = (9.0, 20)   # ... major pivots (order >= 20) count up to 9 px on the intact side
+BOUNCE_PIVOT_ORDER = 3
+BOUNCE_NEW_BARS, BOUNCE_NEW_PX = 10, 20.0  # exp 222: a new bounce needs > 10 bars after the last one and >= 20 px of excursion beyond both pivots
+STRENGTH_COEF = (8.009, -0.617, -1.871, -0.375, -0.098, 0.087, -1.418, -0.082)  # exp 252: c0, n, |slope|, log v, sum log(1+|touch gap|),
+#   sum log(1+pivot order), bars after the last touch / 60, |last-bar gap| / v (fit on sets 1-4)
+SELECT_STRENGTH_COEF = (7.482, -0.614, -1.796, -0.184, -0.117, 0.094, -1.499, -0.073)  # exp 253: the pair score keeps the exp 218
+#   strength (signed last-bar gap); it picks Finviz's line more often than the exp 252 fit
+STRENGTH_TOUCH_TOL_PX = 10.0  # exp. 183: strength touches use a 10 px band and a 3-bar merge gap
+STRENGTH_TOUCH_GAP_BARS = 3
 MIN_LINE_STRENGTH = 100.0  # exp. 131: weaker lines are not shown
 KIND1_SWING_ORDER = 15
+KIND1_BOUNCE_WEIGHT = 0.5  # exp 232
+KIND1_STRENGTH_COEF = (7.5, 0.05, 0.05)  # exp 237: log strength = c0 + c1 swing votes + c2 max one-sided bounces (rough)
 SHAPE_EXTREME_PX = 16.0    # exp. 129
 SHAPE_MAX_LENGTH_PX = 400.0
 PARALLEL_TOL = 0.04
@@ -57,17 +69,19 @@ def nice_range(high: float, low: float, intervals: int = 10) -> tuple[float, flo
 
 
 def to_pixels(prices, low_range: float, high_range: float) -> np.ndarray:
-    """Pixel y on the 300-high canvas; a higher price has a smaller y."""
-    return (high_range - np.asarray(prices, float)) * CANVAS_HEIGHT / (high_range - low_range)
+    """Pixel y on the 300-high canvas; a higher price has a smaller y. Computed in float32 like Finviz (exp 247)."""
+    f32 = np.float32
+    high, low = f32(high_range), f32(low_range)
+    return ((high - np.asarray(prices, dtype=f32)) * f32(CANVAS_HEIGHT) / (high - low)).astype(float)
 
 
 def status_from_distance(intact_px: float) -> int:
     """Status from the distance of the last close to the line on the intact side (below resistance, above support)."""
     if intact_px > 50:
         return 2
-    if intact_px > 10:
+    if intact_px > 10.5:  # exp 223: symmetric inner band
         return 1
-    if intact_px >= -12:
+    if intact_px >= -10.5:
         return 0
     if intact_px >= -50:
         return -1
@@ -121,15 +135,53 @@ class _Line:
         return self.drawn_y0 + self.drawn_slope * (np.asarray(x, float) - self.x0)
 
 
-def _select_line(body, top, price, unit, high_range, px_per_price):
-    """Best (anchor, second point) pair by the exp. 104 linear score; half-gridline snapping makes the line flat."""
+def _pivot_order(gap, k):
+    """Bars on each side of k whose line distance is not smaller (min of left and right)."""
+    left = 0
+    while k - left - 1 >= 0 and gap[k - left - 1] >= gap[k]:
+        left += 1
+    right = 0
+    while k + right + 1 < len(gap) and gap[k + right + 1] >= gap[k]:
+        right += 1
+    return min(left, right)
+
+
+def _log_strength_of(gap, reps, anchor, typical_move, slope, for_selection=False):
+    """Exp. 218: log strength over the touch points reps (>= 2):
+    c0 + c1 n + sum log(e_k / v) + log(t / m) + c2 |slope| + c3 log v + c4 sum log(1 + |g_k|) + c5 sum log(1 + o_k) + c6 a / 60
+    + c7 |g_last| / v, with e_k the excursions between touches, t the excursion after the last touch, m the largest excursion since
+    the anchor (all px, >= 1), g_k the touch distances, o_k their pivot orders, a the bars after the last touch and g_last the
+    last bar's distance from the line."""
+    excursions = np.array([max(gap[a:b + 1].max(), 1.0) for a, b in zip(reps[:-1], reps[1:])])
+    tail = max(gap[reps[-1]:].max(), 1.0)
+    largest = max(gap[anchor:].max(), 1.0)
+    closeness = np.log1p(np.abs(gap[np.array(reps)])).sum()
+    orders = sum(math.log1p(min(_pivot_order(gap, k), 200)) for k in reps)
+    c = SELECT_STRENGTH_COEF if for_selection else STRENGTH_COEF
+    last = gap[-1] if for_selection else abs(gap[-1])
+    return (c[0] + c[1] * len(reps) + np.log(excursions / typical_move).sum() + math.log(tail / largest) + c[2] * abs(slope)
+            + c[3] * math.log(typical_move) + c[4] * closeness + c[5] * orders + c[6] * (WINDOW_BARS - 1 - reps[-1]) / 60
+            + c[7] * last / typical_move)  # exp 252: absolute distance of the last bar (live-price factor)
+
+
+def _log_strength(gap, anchor, second, typical_move, slope, for_selection=False):
+    """Log strength over the bounce pivots; None with fewer than 2 pivots."""
+    reps = _bounce_bars(gap, anchor, second)
+    return _log_strength_of(gap, reps, anchor, typical_move, slope, for_selection) if len(reps) >= 2 else None
+
+
+def _select_line(body, top, price, unit, high_range, px_per_price, typical_move):
+    """Best (anchor, second point) pair by the exp. 212 linear score (exp. 104 features plus the log strength of the candidate);
+    candidate lines run through the integer pixel points of both bodies (exp. 161); half-gridline snapping makes the line flat."""
     sign = 1 if top else -1
-    orders = [extremity(body, k, top) for k in range(WINDOW_BARS)]
+    pixel_body = np.floor(body)  # exp. 163: swings are measured on integer pixel rows (ties count as not exceeded)
+    pixel_x = np.floor(X)
+    orders = [extremity(pixel_body, k, top) for k in range(WINDOW_BARS)]
     anchors = [k for k in range(WINDOW_BARS) if min(orders[k]) >= ANCHOR_MIN_ORDER]
     seconds = [k for k in range(WINDOW_BARS - SECOND_RECENT_BARS, WINDOW_BARS)
                if min(orders[k]) >= SECOND_MIN_ORDER or (k >= WINDOW_BARS - SECOND_MIN_ORDER and orders[k][0] >= SECOND_MIN_ORDER)]
     w = PAIR_WEIGHTS
-    best = None
+    scored = []
     for i in anchors:
         for j in seconds:
             if j - i < 5:
@@ -138,37 +190,46 @@ def _select_line(body, top, price, unit, high_range, px_per_price):
             if level_i == level_j:
                 y0 = (high_range - level_i * unit / 2) * px_per_price
                 slope, flat = 0.0, True
+                line = np.full(WINDOW_BARS, y0)
             else:
-                y0 = body[i]
-                slope, flat = (body[j] - body[i]) / (X[j] - X[i]), False
-            line = y0 + slope * (X - X[i])
+                slope, flat = (pixel_body[j] - pixel_body[i]) / (pixel_x[j] - pixel_x[i]), False
+                line = pixel_body[i] + slope * (pixel_x - pixel_x[i])
             gap = sign * (body - line)
             crossed_before = int((gap[i + 1:j] < -CROSS_TOL_PX).sum())
             crossed_after = int((gap[j + 1:] < -CROSS_TOL_PX).sum())
-            touches = len(touch_clusters(gap, i))
+            near = np.flatnonzero(np.abs(gap[i:]) <= 8) + i
+            touches = 1 + int((np.diff(near) > 8).sum()) if len(near) else 0
+            log_s = _log_strength(gap, i, j, typical_move, slope, for_selection=True)
             score = (w[0] * math.log1p(crossed_before) + w[1] * math.log1p(crossed_after) + w[2] * touches
                      + w[3] * (CANVAS_WIDTH - X[i]) / CANVAS_WIDTH + w[4] * math.log1p(min(orders[i])) + w[5] * math.log1p(orders[i][0])
-                     + w[6] * math.log1p(orders[j][1]) + w[7] * (WINDOW_BARS - 1 - j) / 60 + w[8] * (j - i) / 200)
-            if best is None or score > best[0]:
-                best = (score, i, j, y0, slope, flat)
-    if best is None:
+                     + w[6] * math.log1p(orders[j][1]) + w[7] * (WINDOW_BARS - 1 - j) / 60 + w[8] * (j - i) / 200
+                     + w[9] * (log_s if log_s is not None else -5.0))
+            j_score = (score + J_STAGE_DELTA[0] * math.log1p(crossed_after) + J_STAGE_DELTA[1] * math.log1p(orders[j][1])
+                       + J_STAGE_DELTA[2] * min(orders[j]) + J_STAGE_DELTA[3] * crossed_before)
+            scored.append((score, j_score, i, j, flat, line[i] if flat else None))
+    if not scored:
         return None
-    _, i, j, y0, slope, flat = best
-    return _Line(KIND_RESISTANCE if top else KIND_SUPPORT, i, j, y0, slope, flat)
+    best_anchor = max(scored, key=lambda t: t[0])[2]
+    _, _, i, j, flat, level = max((t for t in scored if t[2] == best_anchor), key=lambda t: t[1])  # exp 241: second stage for j
+    if flat:
+        line = _Line(KIND_RESISTANCE if top else KIND_SUPPORT, i, j, level, 0.0, True)
+    else:  # exp. 161: Finviz draws the line through the integer pixel points (floor x, floor y) of anchor and second point
+        line = _Line(KIND_RESISTANCE if top else KIND_SUPPORT, i, j, body[i], 0.0, False)
+        line.x0, line.y0 = math.floor(X[i]), math.floor(body[i])
+        line.slope = (math.floor(body[j]) - line.y0) / (math.floor(X[j]) - line.x0)
+        line.drawn_y0, line.drawn_slope = line.y0, line.slope
+    return line
 
 
-def _line_strength(gap, line, anchor):
-    """exp. 69 formula on the original line: touches, their spacing, the excursions between them, length and slope."""
-    reps = touch_clusters(gap, anchor)
-    length = CANVAS_WIDTH - X[anchor]
+def _line_strength(gap, line, anchor, typical_move):
+    """Strength of a shown line (exp. 216 formula over its bounce pivots; touch clusters if it has fewer than 2 pivots)."""
+    reps = _bounce_bars(gap, anchor, line.second)
+    if len(reps) < 2:
+        reps = touch_clusters(gap, anchor, tol=STRENGTH_TOUCH_TOL_PX, merge_bars=STRENGTH_TOUCH_GAP_BARS)
     if len(reps) < 2:
         return None
-    spacing = np.diff(X[np.array(reps)])
-    excursions = [max(gap[a:b + 1].max(), 0.0) for a, b in zip(reps[:-1], reps[1:])]
-    slope = abs(line.original(CANVAS_WIDTH) - line.original(X[anchor])) / length
-    c = STRENGTH_COEF
-    return math.exp(c[0] + c[1] * len(reps) + c[2] * np.log(spacing).sum() + c[3] * np.log1p(excursions).sum()
-                    + c[4] * math.log(length) + c[5] * slope)
+    slope = abs(line.original(CANVAS_WIDTH) - line.original(X[anchor])) / (CANVAS_WIDTH - X[anchor])
+    return math.exp(_log_strength_of(gap, reps, anchor, typical_move, slope))
 
 
 def _classify(res, sup):
@@ -181,7 +242,7 @@ def _classify(res, sup):
     sr, ss = slope(res), slope(sup)
     xs = max(res["x1"], sup["x1"])
     w0, w1 = y_at(sup, xs) - y_at(res, xs), y_at(sup, CANVAS_WIDTH) - y_at(res, CANVAS_WIDTH)
-    if w0 <= 0:
+    if w0 <= 0 or w1 <= 0:  # exp 231: lines that meet before x = 600 are not reported
         return None
     if sr == 0 and ss == 0:
         return 11
@@ -208,6 +269,36 @@ def _alternation_runs(res_touches, sup_touches, res_anchor, sup_anchor, skip_las
     return 1 + sum(1 for a, b in zip(seq, seq[1:]) if a[1] != b[1]) if seq else 0
 
 
+def _bounce_bars(gap, anchor, second):
+    """Exp. 208: body pivots near the line (gap > 0 on the intact side), anchor and second point always eligible; a pivot is a new
+    bounce if it is more than 10 bars after the last counted one and price moved >= 20 px further from the line in between (exp 222)."""
+    n = len(gap)
+    candidates = []
+    for k in range(anchor, n):
+        g = gap[k]
+        if not -BOUNCE_BEYOND_PX <= g <= max(BOUNCE_TOL_PX, BOUNCE_MAJOR[0]):
+            continue
+        left = 0
+        while k - left - 1 >= 0 and gap[k - left - 1] >= g:
+            left += 1
+        right = 0
+        while k + right + 1 < n and gap[k + right + 1] >= g:
+            right += 1
+        if k == anchor:
+            left = n
+        if k == second:
+            right = n
+        o = min(left, right)
+        if (g <= BOUNCE_TOL_PX and o >= BOUNCE_PIVOT_ORDER) or (g <= BOUNCE_MAJOR[0] and o >= BOUNCE_MAJOR[1]):
+            candidates.append(k)
+    bars = []
+    for k in candidates:
+        last = bars[-1] if bars else None
+        if last is None or (k - last > BOUNCE_NEW_BARS and gap[last:k + 1].max() - max(gap[last], gap[k]) >= BOUNCE_NEW_PX):
+            bars.append(k)
+    return bars
+
+
 def _pattern_bounces(res_touches, sup_touches, res_anchor, sup_anchor):
     """Kinds 4-11 bounces (exp. 146): alternation runs from the later start, last 2 bars ignored, at least 3."""
     return max(3, _alternation_runs(res_touches, sup_touches, res_anchor, sup_anchor, skip_last=2))
@@ -229,7 +320,9 @@ def _record(kind, strength, status, bounces, x1, y1, x2, y2, x3=0, y3=0, x4=0, y
 
 
 def _kind1_level(open_, close, unit, high_range, px_per_price):
-    """Half-gridline with the most major body swings (extreme for >= 15 bars both sides), ties to the level nearest the last close."""
+    """Half-gridline with the highest score: major body swings (extreme for >= 15 bars both sides) that round to it, plus
+    0.5 x the larger of its bounce counts from below (body tops) and from above (body bottoms) (exp. 232); ties to the level
+    nearest the last close."""
     tops, bottoms = np.maximum(open_, close), np.minimum(open_, close)
     votes = {}
     for k in range(len(close)):
@@ -240,8 +333,21 @@ def _kind1_level(open_, close, unit, high_range, px_per_price):
                 votes[level] = votes.get(level, 0) + 1
     if not votes:
         return None
-    level = max(votes, key=lambda k: (votes[k], -abs(k * unit / 2 - close[-1])))
-    return math.floor((high_range - level * unit / 2) * px_per_price + 1e-9)
+    low_range = high_range - CANVAS_HEIGHT / px_per_price
+    top_px, bottom_px = (high_range - tops) * px_per_price, (high_range - bottoms) * px_per_price
+
+    def bounces(gap):
+        return len(_bounce_bars(gap, 0, -1)) if (np.abs(gap) <= BOUNCE_TOL_PX).any() else 0
+
+    def score(k):
+        y = (high_range - k * unit / 2) * px_per_price
+        return votes.get(k, 0) + KIND1_BOUNCE_WEIGHT * max(bounces(top_px - y), bounces(y - bottom_px)), -abs(k * unit / 2 - close[-1])
+    levels = range(int(math.ceil(low_range / (unit / 2) - 1e-9)), int(math.floor(high_range / (unit / 2) + 1e-9)) + 1)
+    level = max(levels, key=score)
+    y = (high_range - level * unit / 2) * px_per_price
+    strength = math.exp(KIND1_STRENGTH_COEF[0] + KIND1_STRENGTH_COEF[1] * votes.get(level, 0)
+                        + KIND1_STRENGTH_COEF[2] * max(bounces(top_px - y), bounces(y - bottom_px)))
+    return math.floor(y + 1e-9), strength
 
 
 def detect(open_, high, low, close) -> list[dict]:
@@ -253,39 +359,49 @@ def detect(open_, high, low, close) -> list[dict]:
     o, c = to_pixels(open_, low_range, high_range), to_pixels(close, low_range, high_range)
     records = []
 
-    level = _kind1_level(open_, close, unit, high_range, px_per_price)
-    if level is not None:
-        records.append(_record(KIND_LEVEL, None, status_from_distance(abs(c[-1] - level)), 0, 0, level, 600, level))
+    found = _kind1_level(open_, close, unit, high_range, px_per_price)
+    if found is not None:
+        level, level_strength = found
+        records.append(_record(KIND_LEVEL, level_strength, status_from_distance(abs(c[-1] - level)), 0, 0, level, 600, level))
 
+    typical_move = max(float(np.abs(np.diff(c)).mean()), 1e-6)  # exp. 195: mean |close-to-close| move in px
     lines = {}
     for kind in (KIND_RESISTANCE, KIND_SUPPORT):
         top = kind == KIND_RESISTANCE
         body = np.minimum(o, c) if top else np.maximum(o, c)
         price = high_range - body / px_per_price
-        line = _select_line(body, top, price, unit, high_range, px_per_price)
+        line = _select_line(body, top, price, unit, high_range, px_per_price, typical_move)
         if line is not None:
-            lines[kind] = (line, body)
+            gap = (1 if top else -1) * (body - line.original(X))
+            strength = _line_strength(gap, line, line.anchor, typical_move)
+            if strength is not None and strength >= MIN_LINE_STRENGTH:  # weaker lines are not shown (and not averaged)
+                lines[kind] = (line, body)
 
     if len(lines) == 2:  # channel slope averaging (exp. 61-65): rotate both about the midpoint of their drawn segment
         (r, _), (s, _) = lines[KIND_RESISTANCE], lines[KIND_SUPPORT]
-        if not (r.flat and s.flat) and abs(r.slope - s.slope) < CHANNEL_SLOPE_DIFF:
+        gaps = {kind: (1 if kind == KIND_RESISTANCE else -1) * (body - line.original(X)) for kind, (line, body) in lines.items()}
+        reported = _pattern_reported(touch_clusters(gaps[KIND_RESISTANCE], r.anchor), touch_clusters(gaps[KIND_SUPPORT], s.anchor),
+                                     r.anchor, s.anchor)  # exp 240: only channels that are reported get averaged
+        if not (r.flat and s.flat) and abs(r.slope - s.slope) < CHANNEL_SLOPE_DIFF and reported:
             average = (r.slope + s.slope) / 2
             for line in (r, s):
                 mid = (line.x0 + CANVAS_WIDTH) / 2
                 line.drawn_y0 = float(line.original(mid)) - average * (mid - line.x0)
                 line.drawn_slope = average
 
-    shown, touches = {}, {}
+    shown, touches, pivots = {}, {}, {}
     for kind, (line, body) in lines.items():
         sign = 1 if kind == KIND_RESISTANCE else -1
         gap = sign * (body - line.original(X))
-        strength = _line_strength(gap, line, line.anchor)
+        strength = _line_strength(gap, line, line.anchor, typical_move)
         if strength is None or strength < MIN_LINE_STRENGTH:
             continue
-        bounces = len(touch_clusters(gap[:WINDOW_BARS - BOUNCE_SKIP_LAST], line.anchor, tol=BOUNCE_TOL_PX))
-        touches[kind] = touch_clusters(gap, line.anchor)
-        x1, y1, y2 = int(math.floor(X[line.anchor])), int(math.floor(line.drawn(X[line.anchor]))), int(math.floor(line.drawn(CANVAS_WIDTH)))
-        status = status_from_distance((c[-1] - y2) if kind == KIND_RESISTANCE else (y2 - c[-1]))
+        pivots[kind] = _bounce_bars(gap, line.anchor, line.second)  # exp. 208-209: also the kinds 4-11 bounce points
+        bounces = max(2, len(pivots[kind]))  # Finviz never reports fewer than 2
+        touches[kind] = touch_clusters(gap, line.anchor)  # kinds 4-11 reporting (exp. 147)
+        x1, y1, y2 = int(math.floor(X[line.anchor])), int(math.floor(line.drawn(line.x0) + 1e-9)), int(math.floor(line.drawn(CANVAS_WIDTH) + 1e-9))
+        end = float(line.original(CANVAS_WIDTH))  # exp 223: unrotated, unrounded line end
+        status = status_from_distance((c[-1] - end) if kind == KIND_RESISTANCE else (end - c[-1]))
         rec = _record(kind, strength, status, bounces, x1, y1, 600, y2)
         records.append(rec)
         shown[kind] = (rec, line)
@@ -307,6 +423,6 @@ def detect(open_, high, low, close) -> list[dict]:
         ra, sa = shown[KIND_RESISTANCE][1].anchor, shown[KIND_SUPPORT][1].anchor
         if kind is not None and _pattern_reported(touches[KIND_RESISTANCE], touches[KIND_SUPPORT], ra, sa):
             records.append(_record(kind, math.sqrt(res["strength"] * sup["strength"]), min(res["status"], sup["status"]),
-                                   _pattern_bounces(touches[KIND_RESISTANCE], touches[KIND_SUPPORT], ra, sa),
+                                   _pattern_bounces(pivots[KIND_RESISTANCE], pivots[KIND_SUPPORT], ra, sa),
                                    res["x1"], res["y1"], res["x2"], res["y2"], sup["x1"], sup["y1"], sup["x2"], sup["y2"]))
     return records

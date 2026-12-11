@@ -24,7 +24,7 @@ def test_status_bands():
     assert fp.status_from_distance(80) == 2
     assert fp.status_from_distance(30) == 1
     assert fp.status_from_distance(2) == 0
-    assert fp.status_from_distance(-12) == 0
+    assert fp.status_from_distance(-10.5) == 0 and fp.status_from_distance(-11) == -1
     assert fp.status_from_distance(-30) == -1
     assert fp.status_from_distance(-80) == -2
 

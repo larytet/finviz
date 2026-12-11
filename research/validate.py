@@ -55,8 +55,9 @@ def main(d):
                     _O=original_lines(w); _Po,_Pc=pxw(w["open"],w),pxw(w["close"],w); _T=[]
                     for _p in (a,b):
                         _i=int(np.flatnonzero(np.floor(X)==_p["x1"])[0]); _sg=1 if _p["kind"]==2 else -1
-                        _body=np.minimum(_Po,_Pc) if _sg==1 else np.maximum(_Po,_Pc); _g=_sg*(_body-line_from(_O[id(_p)])); _T.append((gaps_for(_g,_i),_i))
+                        _body=np.minimum(_Po,_Pc) if _sg==1 else np.maximum(_Po,_Pc); _g=_sg*(_body-line_from(_O[id(_p)])); _T.append((gaps_for(_g,_i),_i,fp._bounce_bars(_g,_i,-1)))
                     add("kinds 4-11: bounces = alternation runs (exp 146)", pattern_bounces(_T[0][0],_T[1][0],_T[0][1],_T[1][1])==p["bounces"])
+                    add("kinds 4-11: bounces = alternation runs of pivots (exp 209)", pattern_bounces(_T[0][2],_T[1][2],_T[0][1],_T[1][1])==p["bounces"])
                     add("kinds 4-11: kind from slopes", classify((p["x1"],p["y1"],p["x2"],p["y2"]),(p["x3"],p["y3"],p["x4"],p["y4"]),0.04)[0]==k)
         O=original_lines(w); Po,Pc=pxw(w["open"],w),pxw(w["close"],w)
         _pats={(q["x1"],q["y1"],q["x2"],q["y2"],q["x3"],q["y3"],q["x4"],q["y4"]) for q in w["patterns"] if 4<=q["kind"]<=11}; _TT={}
@@ -88,6 +89,7 @@ def main(d):
                 body=np.minimum(Po,Pc) if top else np.maximum(Po,Pc); ly=line_from(O[id(p)]); g=sgn*(body-ly); reps=gaps_for(g,i)
                 add("bounces kinds 2,3 exact (original lines)", len(reps)==p["bounces"])
                 add("bounces exact, original lines, last 3 bars ignored, tol 9 (exp 128)", len(gaps_for(g[:197],i,tol=9))==p["bounces"])
+                add("bounces exact, original lines, pivots (exp 208, 222)", max(2,len(fp._bounce_bars(g,i,-1)))==p["bounces"])
                 if p["y1"]==p["y2"] and p["bounces"]>=2:
                     sk=shape_kind(w,p); lab=[q["kind"] for q in w["patterns"] if 12<=q["kind"]<=15 and q["x1"]==p["x1"] and q["y1"]==p["y1"]]
                     add("kinds 12-15: label present/absent and kind (exp 129)", (sk is None and not lab) or (sk is not None and lab==[sk]))

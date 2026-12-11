@@ -1,24 +1,33 @@
-import numpy as np, collections
-from hz_common import windows, X, pxw
-from rules import gaps_for
+import os, sys, numpy as np, collections, itertools
+sys.path.insert(0, os.path.expanduser("~/fvr/fvtop"))
+import finviz_patterns as fp
+touch_clusters=fp.touch_clusters
+from hz_common import windows
+from rules import X, pxw
 R=[]
 for w in windows():
     Po,Pc=pxw(w["open"],w),pxw(w["close"],w)
     for q in w["patterns"]:
         if not 12<=q["kind"]<=15: continue
-        top=q["kind"] in (12,14); sg=1 if top else -1; y=q["y1"]+0.5
-        body=np.minimum(Po,Pc) if top else np.maximum(Po,Pc); g=sg*(body-y)
-        i=int(np.flatnonzero(np.floor(X)==q["x1"])[0]); reps=gaps_for(g,i)
-        if len(reps)<2: continue
-        a,b=reps[0],reps[-1]; depth=g[a:b+1].max(); spacing=b-a
-        ext=[abs(g[r]) for r in reps]
-        pp=(w["patternsMaxRange"]-w["patternsMinRange"])/300; lvl=w["patternsMaxRange"]-y*pp
-        R.append(dict(dpct=depth*pp/lvl*100,grade=q["strength"],b=q["bounces"],depth=depth,spacing=spacing,since=199-b,L=600-q["x1"],maxdev=max(ext),status=q["status"],
-                      after=g[b:].max() if b<199 else 0, close=sg*(Pc[-1]-y)))
-for k in ("b","depth","spacing","since","L","maxdev","status","after","close"):
-    print(k, {gr:np.round(np.median([r[k] for r in R if r["grade"]==gr]),1) for gr in (1,2,3)}, " n",{gr:sum(r["grade"]==gr for r in R) for gr in (1,2,3)})
-R2=sorted(R,key=lambda r:r["close"])
-print(" ".join(f"{r['close']:.0f}:{r['grade']}" for r in R2))
-print(" ".join(f"{r['depth']:.0f}:{r['grade']}" for r in sorted(R,key=lambda r:r["depth"])))
-
-print(" ".join(f"{r['dpct']:.1f}:{r['grade']}" for r in sorted(R,key=lambda r:r["dpct"])))
+        top=q["kind"] in (12,14); sg=1 if top else -1
+        body=np.minimum(Po,Pc) if top else np.maximum(Po,Pc); g=sg*(body-(q["y1"]+0.5))
+        i=int(np.flatnonzero(np.floor(X)==q["x1"])[0])
+        reps=touch_clusters(g,i); piv=fp._bounce_bars(g,i,-1)
+        dc=g[reps[0]:reps[-1]+1].max() if len(reps)>=2 else 0.0
+        dp=g[piv[0]:piv[-1]+1].max() if len(piv)>=2 else 0.0
+        line=[p for p in w["patterns"] if p["kind"] in (2,3) and (p["x1"],p["y1"])==(q["x1"],q["y1"])]
+        R.append((q["strength"],dc,dp,q["bounces"],(piv[-1]-piv[0]) if len(piv)>=2 else 0,line[0]["strength"] if line else np.nan,(reps[-1]-reps[0]) if len(reps)>=2 else 0,600-q["x1"]))
+R=np.array(R,float); print("n",len(R),collections.Counter(R[:,0]))
+names=["depth clusters","depth pivots","bounces","pivot span bars","line strength","cluster span","length px"]
+for k,n in enumerate(names):
+    for gr in (1,2,3):
+        v=R[R[:,0]==gr,k+1]
+        if len(v): print(f"{n:16s} grade {gr}: median {np.nanmedian(v):.1f}  p10 {np.nanpercentile(v,10):.1f} p90 {np.nanpercentile(v,90):.1f}")
+print("current rule (depth clusters <=120 ->3 else 2): %.3f"%np.mean(np.where(R[:,1]<=120,3,2)==R[:,0]))
+best=[]
+for k in range(len(names)):
+    for t1,t2 in itertools.combinations(np.unique(np.percentile(R[:,k+1][~np.isnan(R[:,k+1])],np.arange(2,100,2))),2):
+        for sg in (1,-1):
+            v=R[:,k+1]*sg; a,b=sorted((t1*sg,t2*sg))
+            pred=np.where(v<=a,3,np.where(v<=b,2,1)); best.append((np.mean(pred==R[:,0]),names[k],sg,round(t1,1),round(t2,1)))
+best.sort(reverse=True); print(best[:5])

@@ -1,0 +1,7 @@
+exec(open("explore_volnorm3.py").read().split("tr=build")[0])
+exec("def F(R,vk,mode):"+open("explore_volnorm3.py").read().split("def F(R,vk,mode):")[1].split("ys=lambda")[0])
+ys=lambda R:np.array([r[0] for r in R])
+A=build(["1","2","3","4"]); X1=F(A,"absret","plain"); y=ys(A)
+m=LinearRegression().fit(X1,y); print("n",len(y),"in-sample R2 %.4f"%m.score(X1,y),"intercept %.3f"%m.intercept_,np.round(m.coef_,3).tolist())
+old=np.array([-2.087,0.432,0.723,-0.674,-1.385,0.255]); p=10.185+X1@old; print("exp195 coefs on all: R2 %.4f"%(1-((y-p)**2).sum()/((y-y.mean())**2).sum()))
+r=y-m.predict(X1); print("within x2 %.3f, median abs log err %.3f"%(np.mean(np.abs(r)<=np.log(2)),np.median(np.abs(r))))
