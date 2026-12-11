@@ -369,7 +369,10 @@ def detect(open_, high, low, close) -> list[dict]:
         price = high_range - body / px_per_price
         line = _select_line(body, top, price, unit, high_range, px_per_price, typical_move)
         if line is not None:
-            lines[kind] = (line, body)
+            gap = (1 if top else -1) * (body - line.original(X))
+            strength = _line_strength(gap, line, line.anchor, typical_move)
+            if strength is not None and strength >= MIN_LINE_STRENGTH:  # weaker lines are not shown (and not averaged)
+                lines[kind] = (line, body)
 
     if len(lines) == 2:  # channel slope averaging (exp. 61-65): rotate both about the midpoint of their drawn segment
         (r, _), (s, _) = lines[KIND_RESISTANCE], lines[KIND_SUPPORT]
