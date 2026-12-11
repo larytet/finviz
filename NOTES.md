@@ -894,3 +894,6 @@ Finviz shows two lines of a kind in 695 of 2644 window-kinds. Our best candidate
 
 ### Exp 244 - flat-line strength vs distance to the close (explore_flatS.py; 344 flat Finviz lines)
 log S vs log(|close - level| / price): corr -0.19; vs log distance in px: 0.00. log S = a + b log(d / price) + c bounces: R^2 0.50, b -0.14, c 1.25. In the 20 windows with two flat lines the strength ratio does not follow the distance ratio (e.g. 0.80 vs 0.30, 20.3 vs 1.32). The F example of exp 206 (S proportional to ticks between 11.70 and the close) does not generalise across lines; the bounce count dominates.
+
+### Exp 245 - channel bounces on the drawn vs original line (explore_bchan.py; 612 channel member lines)
+Bounce pivots against the original (pre-averaging) line 494 exact (0.807), against the drawn line 452 (0.739). Bounces are counted on the original line, as detect does.
