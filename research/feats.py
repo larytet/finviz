@@ -1,7 +1,10 @@
 """Features of a Finviz line computed from its own geometry (x = bar*600/199)."""
 import numpy as np
 X = np.arange(200)*600/199
-def px(v, w): return (w["patternsMaxRange"] - np.asarray(v, float)) * 300.0 / (w["patternsMaxRange"] - w["patternsMinRange"])
+def px(v, w):
+    """Exp 247: float32 like Finviz."""
+    f = np.float32; M, m = f(w["patternsMaxRange"]), f(w["patternsMinRange"])
+    return ((M - np.asarray(v, dtype=f)) * f(300) / (M - m)).astype(float)
 def line_y(p, x=X): return p["y1"] + (p["y2"]-p["y1"])*(x - p["x1"])/(p["x2"]-p["x1"])
 def features(w, p):
     o,c,h,l = (px(w[k], w) for k in ("open","close","high","low"))
