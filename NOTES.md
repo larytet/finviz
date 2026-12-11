@@ -856,3 +856,7 @@ Current rule (depth between first and last touch cluster <= 120 px -> 3, else 2)
 detect's matched lines (tolerance 6 px x1 / 8 px y2): same x1 and y2 within 1 px 918, same x1 but y2 off by 2-8 px 507, other x1 72. So most inexact matches have the right anchor and a nearby second point.
 On 1440 pixel-identified Finviz lines with a unique j that is a candidate (134 more are not candidates): the pair score picks the true j among the anchor's candidates in 1047 (0.727). Rules: zero 10 px crossings then score 948, then strength 893, then swing order 927, then touches 887, most recent 810, extreme slope 817; true j has no crossing after it in 1257 and none at all in 1166.
 A separate j score (16 features incl. j orders, crossing counts, 1.5 px touches, signed slope; coordinate search): 1076 (+29). Too small to justify a second stage; not adopted.
+
+### Exp 235 - is strength computed in price units? (explore_svar7.py; detect-matched lines)
+Refit of the fixed exp-218 form on the current matched lines: R^2 0.638 -> 0.639, within x2 0.597 -> 0.602 (kept).
+Scale terms added to the free regression (0.6430): n x log(px per price) 0.6439, n x log(price) 0.6437, both 0.6439, log(range / price) 0.6436, n x log(range / price) 0.6431, log price 0.6433. The pixel-based, dimensionless form (excursions in mean daily moves) is already scale-free; no sign of %-of-price units.
