@@ -868,3 +868,7 @@ Pair score with the number of separate crossing episodes (runs of bodies > 10 px
 Log strength mean 8.50, sd 1.38. Least squares on swing votes, one-sided bounce counts nr / ns, 3 px touches, close distance, log v, span, first touch: R^2 0.08-0.19; within x2 0.43 (the median constant 0.468). Least absolute deviations 0.49-0.51. Max of the two one-sided pivot strengths: corr 0.33.
 Within x2 is mode-seeking: best constant 2101 gives 0.540; grid over log S = a + b votes + c max(nr, ns): a 7.5, b 0.05, c 0.05 gives 0.563.
 Adopted in detect (KIND1_STRENGTH_COEF; was None). End to end, level exact and strength within x2, sets 1/2/3/4: 51/93, 21/45, 36/76, 76/154 (pooled 184/368 = 0.50); kind 1 status given the same level 0.989/1.000/0.947/0.961. evaluate.py reports both.
+
+### Exp 238 - flat lines in the selection (explore_flatsel.py, explore_flatbonus.py)
+Finviz's strongest line is flat in 247 of 2511 window-kinds; detect matches 105 of those (0.43) against 1313 of 2264 sloped (0.58). In 132 flat misses detect shows a sloped line; detect shows a flat line only 104 times in all.
+A flat-candidate bonus in the pair score (flat candidates are 9.9% of all): b -1..3 gives 0.5205-0.5747 vs 0.5743 at 0; flat hits are bought with sloped misses. Not adopted.
