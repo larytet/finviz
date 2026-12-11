@@ -888,3 +888,6 @@ End to end, sets 1/2/3/4: strongest line 0.569/0.554/0.559/0.580 (pooled 1428 ->
 ### Exp 242 - where kinds 4-11 presence fails end to end (explore_reprot.py, explore_rep3.py)
 Windows where both our lines match Finviz lines (455): presence right 356; Finviz has a pattern and we do not 84, of which 69 use a different line of Finviz (a second line of a kind), 14 are refused by our reporting rule and 1 by the classification. Windows where our lines differ (867): presence right 577, Finviz only 181, ours only 109.
 Contingency (all 1322): we show none but Finviz has one 265, neither 408, both 525, ours only 124. Where we show none with two lines, Finviz has one in 40%, so trying further candidate pairs blindly cannot help; the missing patterns need Finviz's second lines, which are not predictable (exp 214).
+
+### Exp 243 - second line with the current score (explore_second7.py)
+Finviz shows two lines of a kind in 695 of 2644 window-kinds. Our best candidate distinct from the first (> 6 px in x1 or > 8 px in y2) is Finviz's second line in 111 (0.16) and any Finviz line in 214. Still not predictable; detect keeps one line per kind.
