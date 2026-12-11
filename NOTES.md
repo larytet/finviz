@@ -860,3 +860,6 @@ A separate j score (16 features incl. j orders, crossing counts, 1.5 px touches,
 ### Exp 235 - is strength computed in price units? (explore_svar7.py; detect-matched lines)
 Refit of the fixed exp-218 form on the current matched lines: R^2 0.638 -> 0.639, within x2 0.597 -> 0.602 (kept).
 Scale terms added to the free regression (0.6430): n x log(px per price) 0.6439, n x log(price) 0.6437, both 0.6439, log(range / price) 0.6436, n x log(range / price) 0.6431, log price 0.6433. The pixel-based, dimensionless form (excursions in mean daily moves) is already scale-free; no sign of %-of-price units.
+
+### Exp 236 - crossing episodes instead of crossing bars (explore_selepi.py; j up to 80 bars back)
+Pair score with the number of separate crossing episodes (runs of bodies > 10 px beyond) before / after j instead of crossing bar counts: 0.5607 vs 0.5743; both together 0.5743; plus the deepest crossing before / after: 0.5743. Bar counts stay.
