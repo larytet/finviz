@@ -33,19 +33,20 @@ and `evaluate.py` runs on responses you collect yourself (check Finviz's terms b
    moved at least 20 px further from the line than both pivots in between; at least 2 bounces are reported
    (85% exact on 1956 pixel-identified lines, up from 74% for plain touch clusters; errors are all +-1).
 7. **Strength** of a line (approximate), a power law over the bounce pivots of item 6:
-   S = exp(7.482 - 0.614 n) * prod(e_k / v) * (t / m) * exp(-1.796 |slope|) * v^-0.184 * prod(1 + |g_k|)^-0.117
-       * prod(1 + o_k)^0.094 * exp(-1.499 a / 60 - 0.073 g_last / v),
+   S = exp(8.009 - 0.617 n) * prod(e_k / v) * (t / m) * exp(-1.871 |slope|) * v^-0.375 * prod(1 + |g_k|)^-0.098
+       * prod(1 + o_k)^0.087 * exp(-1.418 a / 60 - 0.082 |g_last| / v),
    with n the number of pivots, e_k the excursion between consecutive pivots, t the excursion after the last pivot and m the
    largest excursion since the anchor (all px, at least 1), v the window's mean absolute close-to-close move (px), g_k each
    pivot's distance to the line, o_k its swing order, a the bars after the last pivot and g_last the last bar's distance from
    the line (px). So each bounce contributes the depth of the pullback before it in typical daily moves; the line gains when
    price has moved away from it since the last touch (t / m) and loses with age of that touch and with the current distance.
-   R^2 about 0.67 on log strength over all collected windows (0.59 on collection 4 when fit on the other three).
+   R^2 about 0.66 on log strength of detect's matched lines over all collected windows; 62% within a factor of 2.
    A gradient-boosting measuring stick with many more features reaches about the same. Twin ETFs (SPY / IVV,
-   GLD / BAR) get near-identical strengths,
-   so the remaining error is a missing input, not noise. Same-day refetches change strengths by exact small fractions
-   (48/49, 9/10, 16/15, ...), so part of the score is a price distance counted in ticks from a live price that the response
-   does not carry (patterns are cached; NOTES.md exp 206).
+   GLD / BAR) get near-identical strengths, so the remaining error is a missing input, not noise.
+   The live input: same-day refetches change strengths by exact small fractions (48/49, 9/10, 16/15, ...), and all lines of a
+   ticker move together: S scales like exp(-lambda |line - live price| / v), with lambda common to the window's lines and the sign
+   set by the side of the price (a line above the price gains when the price rises, a line below loses). The live price is
+   not in the response (patterns are cached; NOTES.md exps 206 and 252), which is why the last-bar term uses |g_last|.
 8. **Kinds 4-11** always combine one shown resistance and one shown support line: strength = sqrt(Sa * Sb), status = min. Kind from the pixel slopes:
    both flat 11; parallel within 0.04: 9 up / 10 down; flat resistance 6; flat support 7; both up 4; both down 5; resistance down and support up 8.
    Not a pattern if the lines cross at the later start or diverge. Bounces of the pattern: take the bounce pivots (item 6) of both lines in time order from the
