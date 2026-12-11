@@ -41,6 +41,7 @@ and `evaluate.py` runs on responses you collect yourself (check Finviz's terms b
    the line (px). So each bounce contributes the depth of the pullback before it in typical daily moves; the line gains when
    price has moved away from it since the last touch (t / m) and loses with age of that touch and with the current distance.
    R^2 about 0.66 on log strength of detect's matched lines over all collected windows; 62% within a factor of 2.
+   The pair score of item 3 keeps an older fit of the same form with the signed last-bar gap (exp 253), which picks Finviz's line slightly more often.
    A gradient-boosting measuring stick with many more features reaches about the same. Twin ETFs (SPY / IVV,
    GLD / BAR) get near-identical strengths, so the remaining error is a missing input, not noise.
    The live input: same-day refetches change strengths by exact small fractions (48/49, 9/10, 16/15, ...), and all lines of a
@@ -73,7 +74,7 @@ and `evaluate.py` runs on responses you collect yourself (check Finviz's terms b
 | Given a matching line: status | 97.0% | 96.3% | 94.6% | 94.7% |
 | Given a matching line: x1 and y2 exact (+-1 px) | 69.3% | 62.3% | 67.9% | 63.3% |
 | Given a matching line: bounces exact | 83.9% | 79.5% | 85.6% | 83.0% |
-| Given a matching line: strength within x2 | 61.2% | 63.7% | 58.3% | 60.8% |
+| Given a matching line: strength within x2 | 63.0% | 64.7% | 59.9% | 61.5% |
 | Kind 1 level exact | 42.1% | 36.0% | 38.8% | 38.8% |
 | Kind 1 same level: strength within x2 | 54.8% | 46.7% | 47.4% | 49.4% |
 | Kind 1 same level: status | 98.9% | 100% | 94.7% | 96.1% |

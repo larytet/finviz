@@ -40,6 +40,8 @@ BOUNCE_PIVOT_ORDER = 3
 BOUNCE_NEW_BARS, BOUNCE_NEW_PX = 10, 20.0  # exp 222: a new bounce needs > 10 bars after the last one and >= 20 px of excursion beyond both pivots
 STRENGTH_COEF = (8.009, -0.617, -1.871, -0.375, -0.098, 0.087, -1.418, -0.082)  # exp 252: c0, n, |slope|, log v, sum log(1+|touch gap|),
 #   sum log(1+pivot order), bars after the last touch / 60, |last-bar gap| / v (fit on sets 1-4)
+SELECT_STRENGTH_COEF = (7.482, -0.614, -1.796, -0.184, -0.117, 0.094, -1.499, -0.073)  # exp 253: the pair score keeps the exp 218
+#   strength (signed last-bar gap); it picks Finviz's line more often than the exp 252 fit
 STRENGTH_TOUCH_TOL_PX = 10.0  # exp. 183: strength touches use a 10 px band and a 3-bar merge gap
 STRENGTH_TOUCH_GAP_BARS = 3
 MIN_LINE_STRENGTH = 100.0  # exp. 131: weaker lines are not shown
@@ -144,7 +146,7 @@ def _pivot_order(gap, k):
     return min(left, right)
 
 
-def _log_strength_of(gap, reps, anchor, typical_move, slope):
+def _log_strength_of(gap, reps, anchor, typical_move, slope, for_selection=False):
     """Exp. 218: log strength over the touch points reps (>= 2):
     c0 + c1 n + sum log(e_k / v) + log(t / m) + c2 |slope| + c3 log v + c4 sum log(1 + |g_k|) + c5 sum log(1 + o_k) + c6 a / 60
     + c7 |g_last| / v, with e_k the excursions between touches, t the excursion after the last touch, m the largest excursion since
@@ -155,16 +157,17 @@ def _log_strength_of(gap, reps, anchor, typical_move, slope):
     largest = max(gap[anchor:].max(), 1.0)
     closeness = np.log1p(np.abs(gap[np.array(reps)])).sum()
     orders = sum(math.log1p(min(_pivot_order(gap, k), 200)) for k in reps)
-    c = STRENGTH_COEF
+    c = SELECT_STRENGTH_COEF if for_selection else STRENGTH_COEF
+    last = gap[-1] if for_selection else abs(gap[-1])
     return (c[0] + c[1] * len(reps) + np.log(excursions / typical_move).sum() + math.log(tail / largest) + c[2] * abs(slope)
             + c[3] * math.log(typical_move) + c[4] * closeness + c[5] * orders + c[6] * (WINDOW_BARS - 1 - reps[-1]) / 60
-            + c[7] * abs(gap[-1]) / typical_move)  # exp 252: absolute distance of the last bar (live-price factor)
+            + c[7] * last / typical_move)  # exp 252: absolute distance of the last bar (live-price factor)
 
 
-def _log_strength(gap, anchor, second, typical_move, slope):
+def _log_strength(gap, anchor, second, typical_move, slope, for_selection=False):
     """Log strength over the bounce pivots; None with fewer than 2 pivots."""
     reps = _bounce_bars(gap, anchor, second)
-    return _log_strength_of(gap, reps, anchor, typical_move, slope) if len(reps) >= 2 else None
+    return _log_strength_of(gap, reps, anchor, typical_move, slope, for_selection) if len(reps) >= 2 else None
 
 
 def _select_line(body, top, price, unit, high_range, px_per_price, typical_move):
@@ -196,7 +199,7 @@ def _select_line(body, top, price, unit, high_range, px_per_price, typical_move)
             crossed_after = int((gap[j + 1:] < -CROSS_TOL_PX).sum())
             near = np.flatnonzero(np.abs(gap[i:]) <= 8) + i
             touches = 1 + int((np.diff(near) > 8).sum()) if len(near) else 0
-            log_s = _log_strength(gap, i, j, typical_move, slope)
+            log_s = _log_strength(gap, i, j, typical_move, slope, for_selection=True)
             score = (w[0] * math.log1p(crossed_before) + w[1] * math.log1p(crossed_after) + w[2] * touches
                      + w[3] * (CANVAS_WIDTH - X[i]) / CANVAS_WIDTH + w[4] * math.log1p(min(orders[i])) + w[5] * math.log1p(orders[i][0])
                      + w[6] * math.log1p(orders[j][1]) + w[7] * (WINDOW_BARS - 1 - j) / 60 + w[8] * (j - i) / 200
