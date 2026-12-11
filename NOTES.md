@@ -872,3 +872,6 @@ Adopted in detect (KIND1_STRENGTH_COEF; was None). End to end, level exact and s
 ### Exp 238 - flat lines in the selection (explore_flatsel.py, explore_flatbonus.py)
 Finviz's strongest line is flat in 247 of 2511 window-kinds; detect matches 105 of those (0.43) against 1313 of 2264 sloped (0.58). In 132 flat misses detect shows a sloped line; detect shows a flat line only 104 times in all.
 A flat-candidate bonus in the pair score (flat candidates are 9.9% of all): b -1..3 gives 0.5205-0.5747 vs 0.5743 at 0; flat hits are bought with sloped misses. Not adopted.
+
+### Exp 239 - are lines computed on a stale window? (explore_shift.py)
+Non-channel kind 2/3 lines whose y1 equals floor(open or close px) of served bar b + s, where x1 = floor(X[b]), sets 1/2/3/4: s 0 0.823/0.845/0.829/0.836; s -1 0.06-0.07; s +1 and +-2 <= 0.023. Anchors sit on the served window's own bars, so detection is not done on a window shifted by a day (the rest are flat lines at half-gridline levels).
