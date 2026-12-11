@@ -31,6 +31,7 @@ CROSS_TOL_PX = 10.0        # exp 220: a body crosses the line when it is more th
 TOUCH_TOL_PX = 8.0
 TOUCH_GAP_BARS = 8
 PAIR_WEIGHTS = (-2.773, -0.763, 0.415, 1.168, 0.445, 0.741, 1.563, -3.899, 3.166, 0.949)  # exp 227: top-1 search on sets 1-4 (last: log strength)
+J_STAGE_DELTA = (-0.496, -0.156, 0.03, -0.18)  # exp 241: second-point re-choice for the chosen anchor
 CHANNEL_SLOPE_DIFF = 0.1   # px/px: below this the resistance/support pair is a channel and both get the average slope
 BOUNCE_TOL_PX = 7.0        # exp. 208: a bounce is a body pivot (order >= 3 relative to the line) within 7 px on the intact side
 BOUNCE_BEYOND_PX = 10.0    # ... or up to 10 px beyond the line
@@ -175,7 +176,7 @@ def _select_line(body, top, price, unit, high_range, px_per_price, typical_move)
     seconds = [k for k in range(WINDOW_BARS - SECOND_RECENT_BARS, WINDOW_BARS)
                if min(orders[k]) >= SECOND_MIN_ORDER or (k >= WINDOW_BARS - SECOND_MIN_ORDER and orders[k][0] >= SECOND_MIN_ORDER)]
     w = PAIR_WEIGHTS
-    best = None
+    scored = []
     for i in anchors:
         for j in seconds:
             if j - i < 5:
@@ -198,11 +199,13 @@ def _select_line(body, top, price, unit, high_range, px_per_price, typical_move)
                      + w[3] * (CANVAS_WIDTH - X[i]) / CANVAS_WIDTH + w[4] * math.log1p(min(orders[i])) + w[5] * math.log1p(orders[i][0])
                      + w[6] * math.log1p(orders[j][1]) + w[7] * (WINDOW_BARS - 1 - j) / 60 + w[8] * (j - i) / 200
                      + w[9] * (log_s if log_s is not None else -5.0))
-            if best is None or score > best[0]:
-                best = (score, i, j, flat, line[i] if flat else None)
-    if best is None:
+            j_score = (score + J_STAGE_DELTA[0] * math.log1p(crossed_after) + J_STAGE_DELTA[1] * math.log1p(orders[j][1])
+                       + J_STAGE_DELTA[2] * min(orders[j]) + J_STAGE_DELTA[3] * crossed_before)
+            scored.append((score, j_score, i, j, flat, line[i] if flat else None))
+    if not scored:
         return None
-    _, i, j, flat, level = best
+    best_anchor = max(scored, key=lambda t: t[0])[2]
+    _, _, i, j, flat, level = max((t for t in scored if t[2] == best_anchor), key=lambda t: t[1])  # exp 241: second stage for j
     if flat:
         line = _Line(KIND_RESISTANCE if top else KIND_SUPPORT, i, j, level, 0.0, True)
     else:  # exp. 161: Finviz draws the line through the integer pixel points (floor x, floor y) of anchor and second point
